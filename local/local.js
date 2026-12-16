@@ -22,6 +22,8 @@ export default {
   ],
   mesas: 12, // ejemplo: falta preguntar cuántas tienen
   garzones: ['Garzón 1', 'Garzón 2'], // ejemplo
+  // De estas categorías se ofrecen, plato por plato, los ingredientes de la carta para quitarlos. La base (la carne) no se ofrece.
+  quitaIngredientes: { de: ['sandwich', 'hamburguesas', 'lomitos', 'completos', 'pizzas'], base: ['carne', 'churrasco', 'hamburguesa', 'pulpa', 'vienesa'] },
   notasRapidas: {
     sandwich: ['Sin mayo', 'Sin tomate', 'Sin palta', 'Sin ají', 'Bien cocido', 'Para llevar'],
     hamburguesas: ['Sin mayo', 'Sin tomate', 'Sin cebolla', 'Sin queso', 'Para llevar'],

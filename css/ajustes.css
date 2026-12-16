@@ -79,11 +79,6 @@ body:has(.pie-fijo--columna) .brindis { bottom: calc(150px + env(safe-area-inset
 @media (prefers-reduced-motion: no-preference) { .brindis { animation: brindis 460ms var(--resorte) both; } }
 @keyframes brindis { 0% { opacity: 0; transform: translateX(-50%) translateY(24px) scale(0.9); } 45% { opacity: 1; } 100% { opacity: 1; transform: translateX(-50%); } }
 
-/* ---------- Burbujas al agregar ---------- */
-.burbujas { position: fixed; inset: 0; z-index: 96; pointer-events: none; overflow: clip; }
-.burbujas i { position: absolute; border-radius: 50%; border: 1.5px solid var(--marca); background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.95) 0 14%, transparent 30%), color-mix(in srgb, var(--marca) 26%, transparent); }
-.burbujas .es-viajera { border: 0; background: radial-gradient(circle at 32% 28%, #fff 0 12%, transparent 32%), var(--marca); box-shadow: 0 6px 14px -6px var(--marca-baja); }
-
 /* ---------- Hojas que se cierran deslizando ---------- */
 .arrastra-hoja .hoja.es-abierta { transform: translateY(var(--arrastre, 0)); transition: none; }
 .arrastra-hoja .velo.es-abierta { opacity: var(--velo-queda, 1); transition: none; }
@@ -93,3 +88,10 @@ body:has(.pie-fijo--columna) .brindis { bottom: calc(150px + env(safe-area-inset
 .pie-fijo__dato { gap: 14px; white-space: nowrap; }
 .caja__col--cobro .producto__pie { padding-bottom: 6px; } .caja__col--cobro .producto__toque { min-height: 0; padding-block: 10px 0; }
 .centro__sonidos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 22px; } .centro__sonidos h2 { margin-right: 8px; font-size: var(--t-l); font-weight: var(--peso-titulo); letter-spacing: -0.02em; }
+
+/* ---------- Personalizar: quitar ingredientes ---------- */
+.plato__toque { position: absolute; inset: 0; width: 100%; border-radius: inherit; } .plato__toque:active { background: var(--relleno); }
+.plato > :not(.plato__lado, .plato__toque) { pointer-events: none; } .plato__lado { position: relative; z-index: 1; isolation: isolate; }
+.plato__cambia { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; font-size: var(--t-s); font-weight: var(--peso-medio); color: var(--texto-2); } .plato__cambia .ico { width: 15px; height: 15px; }
+.opcion--quita[aria-pressed="true"] { background: var(--inverso); color: var(--sobre-inverso); box-shadow: none; }
+.comanda__cambio { grid-column: 2; justify-self: start; margin-top: 6px; padding: 3px 12px; border-radius: 12px; background: var(--alerta); color: var(--sobre-alerta); font-size: var(--t-m); font-weight: var(--peso-fuerte); }

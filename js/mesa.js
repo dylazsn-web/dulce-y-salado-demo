@@ -1,4 +1,4 @@
-import { L, T, esc, clp, ico, H, hoja, hojaProducto, listaPedido, burbujas, abrirHoja, cerrarHoja, arrancar, repintar, barra, barraMarca, portada, foto, fotoPlato, referencial, rotulo, precio, precioDeHoy, cantidad, borrador, accionesPedido, segmento, opcionesMedio, producto, sello, img, conVar, plural, nombreCompleto } from './piezas.js';
+import { L, T, esc, clp, ico, H, hoja, hojaProducto, listaPedido, opcionesDe, abrirHoja, cerrarHoja, arrancar, repintar, barra, barraMarca, portada, foto, fotoPlato, referencial, rotulo, precio, precioDeHoy, cantidad, borrador, accionesPedido, segmento, opcionesMedio, producto, sello, img, conVar, plural, nombreCompleto } from './piezas.js';
 import { itemsDe, totales, textoAviso, precioDe } from './nucleo.js';
 import { $, $$, sonar, vibrar, destello, hora } from './base.js';
 
@@ -11,7 +11,7 @@ const ver = () => location.hash === '#pedido';
 
 function plato(p) {
   const ag = T.s.agotados[p.id], vs = Object.keys(p.precios), n = B().cuantos(i => i.pid === p.id);
-  return `<li class="plato ${n ? 'es-elegido' : ''} ${ag ? 'es-agotado' : ''}" data-k="${p.id}"><h3 class="plato__nombre">${esc(p.nombre)}</h3>${p.desc && !ag ? `<p class="plato__desc">${esc(p.desc)}</p>` : ''}<p class="plato__precio">${ag ? 'Agotado por hoy' : vs.map(v => `${v ? `<span class="plato__talla">${esc(v)} </span>` : ''}${precio(p.id, v, 'precio--antes-al-lado')}`).join('<br>')}</p>${ag ? '' : `<div class="plato__lado"><button class="plato__mas num" type="button" data-a="agregar" data-p="${p.id}" aria-label="${n ? n + ' en su pedido. ' : ''}Agregar ${esc(p.nombre)}">${n || ico('mas')}</button></div>`}</li>`;
+  return `<li class="plato ${n ? 'es-elegido' : ''} ${ag ? 'es-agotado' : ''}" data-k="${p.id}">${ag ? '' : `<button class="plato__toque" type="button" data-a="ver" data-p="${p.id}" aria-label="Personalizar ${esc(p.nombre)}"></button>`}<h3 class="plato__nombre">${esc(p.nombre)}</h3>${p.desc && !ag ? `<p class="plato__desc">${esc(p.desc)}</p>` : ''}<p class="plato__precio">${ag ? 'Agotado por hoy' : vs.map(v => `${v ? `<span class="plato__talla">${esc(v)} </span>` : ''}${precio(p.id, v, 'precio--antes-al-lado')}`).join('<br>')}</p>${!ag && p.desc && opcionesDe(p).quitar.length ? `<p class="plato__cambia" aria-hidden="true">${ico('lapiz', 'ico--s')}Personalizar</p>` : ''}${ag ? '' : `<div class="plato__lado"><button class="plato__mas num" type="button" data-a="agregar" data-p="${p.id}" aria-label="${n ? n + ' en su pedido. ' : ''}Agregar ${esc(p.nombre)}">${n || ico('mas')}</button></div>`}</li>`;
 }
 function vCarta() {
   const s = T.s, p = s.promo, n = B().cuantos(), m = mios(), a = aviso();
@@ -58,7 +58,7 @@ arrancar('mesa', {
   vista,
   hechos: {
     ...accionesPedido(B),
-    agregarPromo(_, boton) { burbujas(boton.querySelector('.portada__mas')); const p = T.s.promo; B().agregar({ pid: p.pid, var: p.var }); sonar.agregar(); repintar(); },
+    agregarPromo() { const p = T.s.promo; B().agregar({ pid: p.pid, var: p.var }); sonar.agregar(); repintar(); },
     irCat({ c }, _, e) { e.preventDefault(); $('#c-' + c).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
     verPedido() { abrirHoja('pedido'); },
     enviar() { if (B().sinAgotados().length || !B().items.length) return repintar(); T.emitir('pedido', { canal: 'qr', mesa: N, items: B().paraEnviar() }); B().vaciar(); sonar.enviar(); location.hash = 'pedido'; },

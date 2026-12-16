@@ -1,6 +1,6 @@
 // La web del local: portada con la escena del mesón, historia, promo, carta viva y pedido para retirar.
 // Todo lo propio del restaurante sale de local/local.js y local/web.js; si a un local le falta una sección, se omite.
-import { L, T, esc, clp, ico, H, hoja, hojaProducto, listaPedido, abrirHoja, cerrarHoja, arrancar, repintar, botonModo, foto, fotoPlato, referencial, rotulo, precio, precioDeHoy, cantidad, categorias, buscador, borrador, accionesPedido, segmento, producto, sello, img, plural, nombreCompleto, celebrar } from './piezas.js';
+import { L, T, esc, clp, ico, H, hoja, hojaProducto, listaPedido, opcionesDe, abrirHoja, cerrarHoja, arrancar, repintar, botonModo, foto, fotoPlato, referencial, rotulo, precio, precioDeHoy, cantidad, categorias, buscador, borrador, accionesPedido, segmento, producto, sello, img, plural, nombreCompleto, celebrar } from './piezas.js';
 import { precioDe } from './nucleo.js';
 import { $, $$, sonar, vibrar, destello, hora, sinTildes } from './base.js';
 
@@ -90,7 +90,7 @@ function promo() {
 
 function plato(p, cat) {
   const ag = T.s.agotados[p.id], vs = Object.keys(p.precios), n = B().cuantos(i => i.pid === p.id);
-  return `<li class="plato ${n ? 'es-elegido' : ''} ${ag ? 'es-agotado' : ''}" data-k="${p.id}"><h3 class="plato__nombre">${esc(p.nombre)}${cat ? ` <span class="plato__cat">${esc(cat.corto)}</span>` : ''}</h3>${p.desc && !ag ? `<p class="plato__desc">${esc(p.desc)}</p>` : ''}<p class="plato__precio">${ag ? 'Agotado por hoy' : vs.map(v => `${v ? `<span class="plato__talla">${esc(v)} </span>` : ''}${precio(p.id, v, 'precio--antes-al-lado')}`).join('<br>')}</p>${ag ? '' : `<div class="plato__lado"><button class="plato__mas num" type="button" data-a="agregar" data-p="${p.id}" aria-label="${n ? n + ' en su pedido. ' : ''}Agregar ${esc(p.nombre)}">${n || ico('mas')}</button></div>`}</li>`;
+  return `<li class="plato ${n ? 'es-elegido' : ''} ${ag ? 'es-agotado' : ''}" data-k="${p.id}">${ag ? '' : `<button class="plato__toque" type="button" data-a="ver" data-p="${p.id}" aria-label="Personalizar ${esc(p.nombre)}"></button>`}<h3 class="plato__nombre">${esc(p.nombre)}${cat ? ` <span class="plato__cat">${esc(cat.corto)}</span>` : ''}</h3>${p.desc && !ag ? `<p class="plato__desc">${esc(p.desc)}</p>` : ''}<p class="plato__precio">${ag ? 'Agotado por hoy' : vs.map(v => `${v ? `<span class="plato__talla">${esc(v)} </span>` : ''}${precio(p.id, v, 'precio--antes-al-lado')}`).join('<br>')}</p>${!ag && p.desc && opcionesDe(p).quitar.length ? `<p class="plato__cambia" aria-hidden="true">${ico('lapiz', 'ico--s')}Personalizar</p>` : ''}${ag ? '' : `<div class="plato__lado"><button class="plato__mas num" type="button" data-a="agregar" data-p="${p.id}" aria-label="${n ? n + ' en su pedido. ' : ''}Agregar ${esc(p.nombre)}">${n || ico('mas')}</button></div>`}</li>`;
 }
 function carta() {
   const total = L.carta.reduce((t, c) => t + c.productos.length, 0), q = sinTildes(ui.busca.trim()), c = L.carta.find(x => x.id === ui.cat) || L.carta[0];

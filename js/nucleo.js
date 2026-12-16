@@ -50,7 +50,7 @@ function limpiarItems(s, L, items) {
     const cant = Math.min(50, Math.max(1, Math.floor(i.cant) || 1));
     // El precio queda fijo al pedir: si después cambia, la cuenta ya abierta no se mueve.
     return [{
-      lid: String(i.lid), pid: p.id, var: i.var || '', cant, nota: String(i.nota || '').slice(0, 80),
+      lid: String(i.lid), pid: p.id, var: i.var || '', cant, nota: String(i.nota || '').slice(0, 200),
       precio: entero(i.precio) ? i.precio : precioVenta(s, L, p.id, i.var || ''),
       nombre: p.nombre, cocina: p.cocina || p.nombre, estacion: p.estacion,
     }];
@@ -96,6 +96,13 @@ const hechos = {
     if (!i || i.quitado || !c || c.cerrada) return;
     i.quitado = true; i.quitadoMs = o.ms;
     cerrarSiVacia(s, c, o.ms);
+  },
+  // Cambiar la preparación de algo ya enviado, mientras la cocina no lo tenga listo.
+  editar(s, L, o) {
+    const p = s.pedidos[o.pedido], i = p?.items.find(x => x.lid === o.lid), c = s.cuentas[p?.cuenta];
+    if (!i || i.quitado || !c || c.cerrada || !['nueva', 'preparando'].includes(p.est[i.estacion]?.a)) return;
+    const nota = String(o.nota || '').slice(0, 200);
+    if (nota !== i.nota) { i.nota = nota; i.editadoMs = o.ms; }
   },
   precio(s, L, o) {
     const antes = precioDe(s, L, o.pid, o.var || '');
