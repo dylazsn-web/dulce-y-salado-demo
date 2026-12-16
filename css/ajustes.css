@@ -1,0 +1,46 @@
+/* Lo que necesita el programa encima del sistema visual. */
+.con-hoja, .con-hoja body { overflow: hidden; }
+.rejunte { display: contents; }
+#impresion { display: none; }
+.destello::after { content: ""; position: fixed; inset: 0; z-index: 99; pointer-events: none; background: var(--marca); opacity: 0; animation: destello 900ms var(--curva-salida); }
+@keyframes destello { 0% { opacity: 0.5; } 35% { opacity: 0.05; } 50% { opacity: 0.36; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .destello::after { animation: none; } }
+@media print {
+  body.imprime-comanda > :not(#impresion) { display: none !important; }
+  body.imprime-comanda #impresion { display: block; background: none; padding: 0; }
+  body.imprime-comanda { height: auto !important; overflow: visible !important; }
+}
+/* Sobre la foto de la promo, el aviso necesita fondo propio para leerse. */
+.portada .referencial, .portada ~ .referencial { background: rgb(0 0 0 / 0.62); color: rgb(255 255 255 / 0.92); padding: 3px 9px; border-radius: 99px; }
+/* Un reflejo que cruza el visto una sola vez, cuando aparece. */
+.hecho__marca, .en-camino__marca { position: relative; overflow: clip; overflow-clip-margin: 0px; }
+.hecho__marca::after, .en-camino__marca::after { content: ""; position: absolute; inset: -20% 55% -20% -60%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.85), transparent); transform: skewX(-18deg); opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { .hecho__marca::after, .en-camino__marca::after { animation: reflejo 900ms var(--curva-salida) 480ms both; } }
+@keyframes reflejo { 0% { opacity: 0; transform: skewX(-18deg) translateX(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: skewX(-18deg) translateX(330%); } }
+/* Papelitos y pulso del total */
+.papelitos { position: fixed; inset: 0; z-index: 95; pointer-events: none; overflow: clip; }
+.papelitos i { position: absolute; width: 8px; height: 12px; border-radius: 2.5px; background: var(--marca); }
+.papelitos .papelito-1 { background: var(--exito); width: 9px; height: 9px; border-radius: 50%; } .papelitos .papelito-2 { background: var(--marca-alta); width: 6px; height: 14px; }
+@media (prefers-reduced-motion: no-preference) {
+  .envio__total, .muelle__pedido .num:last-child, .cantidad output { animation: late 340ms var(--resorte); }
+  @keyframes late { 0% { transform: scale(1); } 35% { transform: scale(1.16); } 100% { transform: scale(1); } }
+}
+/* Cocina */
+.comanda__resto { margin: 2px 16px 0; font-size: var(--t-s); color: var(--texto-2); }
+.agotados__nada { padding: 18px 16px; color: var(--texto-2); font-size: var(--t-s); }
+/* Papel */
+.termica__aviso { margin-top: 2.5mm; padding: 1.5mm 2mm; border: 1.5px solid currentColor; font-size: 12pt; font-weight: 700; text-align: center; line-height: 1.2; }
+.termica__cuenta { margin-top: 2mm; } .termica__cuenta li { display: grid; grid-template-columns: 7mm 1fr auto; gap: 1mm; padding: 1mm 0; font-size: 12pt; line-height: 1.2; }
+.termica__suma { display: flex; justify-content: space-between; gap: 3mm; padding: 1mm 0; font-size: 12pt; border-top: 1px dashed currentColor; } .termica__suma--total { font-size: 17pt; font-weight: 800; border-top: 2px solid currentColor; }
+/* Caja */
+.barra--caja .barra__textos { flex: 1; }
+.caja__col--cobro .lista { margin: 8px 0 0; }
+.caja__col--cobro .hecho { padding-top: 6px; }
+.caja__col--cobro .parte { box-shadow: none; background: var(--relleno); }
+.caja__vacio { color: var(--texto-2); padding: 12px 4px; font-size: var(--t-s); line-height: 1.4; }
+.caja__sub { font-size: var(--t-s); color: var(--texto-2); margin: 0 4px; }
+.caja .buscador { margin: 12px 0; }
+.pagada-fila { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 14px; text-align: left; border-radius: var(--r-3, 14px); } .pagada-fila small { grid-column: 1 / -1; color: var(--texto-2); font-size: var(--t-xs); }
+/* Caja cuadrada es una buena noticia: verde, como el visto */
+.cuadre__resultado:not(.es-descuadre) { background: var(--exito); color: var(--sobre-exito); } .cuadre__resultado:not(.es-descuadre) .ico { color: inherit; }
+.tarjeta-control { width: 100%; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; } .tarjeta-control p { width: 100%; text-align: center; color: var(--texto-2); font-size: var(--t-s); }

@@ -1,0 +1,54 @@
+// Todo lo propio de este restaurante. Para otro local se copia esta carpeta y se cambia; el código no se toca.
+import carta from './carta.js';
+export default {
+  id: 'dulce-y-salado',
+  publicada: 'https://dylazsn-web.github.io/dulce-y-salado-demo/', // dirección que lleva la tarjeta QR
+  sala: 'dys-7Kq2vX9mTfA4', // canal privado de la demo; cada local usa uno distinto
+  nombre: 'Dulce & Salado',
+  lema: 'Historia hecha sabor',
+  desde: 2006,
+  ciudad: 'Lota',
+  direccion: 'Serrano 549, Lota',
+  telefono: '(41) 287 5695',
+  celular: '9 7656 8223',
+  instagram: 'dulceysaladolota',
+  sello: 'img/sello.png',
+  carta,
+  estaciones: [
+    { id: 'plancha', nombre: 'Plancha' },
+    { id: 'pizzas', nombre: 'Pizzas' },
+    { id: 'cafeteria', nombre: 'Cafetería y helados' },
+  ],
+  mesas: 12, // ejemplo: falta preguntar cuántas tienen
+  garzones: ['Garzón 1', 'Garzón 2'], // ejemplo
+  notasRapidas: {
+    sandwich: ['Sin mayo', 'Sin tomate', 'Sin palta', 'Sin ají', 'Bien cocido', 'Para llevar'],
+    hamburguesas: ['Sin mayo', 'Sin tomate', 'Sin cebolla', 'Sin queso', 'Para llevar'],
+    lomitos: ['Sin mayo', 'Sin tomate', 'Sin palta', 'Sin chucrut', 'Para llevar'],
+    completos: ['Sin mayo', 'Sin tomate', 'Sin palta', 'Sin chucrut', 'Para llevar'],
+    pizzas: ['Sin aceitunas', 'Sin cebolla', 'Mitad y mitad', 'Para llevar'],
+    cafeteria: ['Sin azúcar', 'Bien caliente', 'Con hielo', 'Para llevar'],
+    helados: ['Sin crema', 'Sin salsa', 'Con dos cucharas'],
+    reposteria: ['Con dos cucharas', 'Para llevar'],
+  },
+  pideCosas: ['Servilletas', 'Cubiertos', 'Salsas', 'Agua'],
+  medios: [
+    { id: 'efectivo', nombre: 'Efectivo' },
+    { id: 'tarjeta', nombre: 'Tarjeta' },
+    { id: 'transferencia', nombre: 'Transferencia' },
+  ],
+  propina: 10,
+  fondoCaja: 50000, // ejemplo
+  gastosRapidos: ['Pan', 'Verduras', 'Gas', 'Aseo', 'Transporte'],
+  // Promo de EJEMPLO: la real la pone el dueño desde su pantalla.
+  promo: { activa: true, pid: 'pizzas.napolitana', var: 'Familiar', precio: 14000, titulo: 'Pizza Napolitana familiar', texto: 'Jamón, tomate, albahaca y queso mozzarella.', ejemplo: true },
+  // Mesas con gente al empezar la demo. min = hace cuántos minutos; listo = ya entregado.
+  inicio: [
+    { mesa: 2, min: 34, listo: true, items: [['sandwich.el-minero', '', 2], ['cafeteria.jugos-naturales', '', 2]] },
+    { mesa: 4, min: 9, items: [['pizzas.mexicana', 'Mediana', 1], ['cafeteria.bebidas-variedades-350-cc', '', 2, '', true]] },
+    { mesa: 9, min: 18, listo: true, items: [['completos.italiano', '', 2], ['cafeteria.te', '', 2], ['reposteria.kuchen-nuez', 'Trozo', 1]] },
+    { mesa: 11, min: 3, items: [['sandwich.subterra', '', 1, 'Sin ají'], ['hamburguesas.baldomero-lillo', '', 1], ['cafeteria.capuchino-grande', '', 1]] },
+  ],
+  // Ventas INVENTADAS para que el reporte tenga forma. La pantalla lo dice.
+  ejemplo: { cuentas: 58, semilla: 549, respuestas: [42, 65, 38, 51, 74, 47] },
+};
