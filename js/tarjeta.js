@@ -7,10 +7,10 @@ if (local) fetch('/_notebook').then(r => r.json()).then(x => { if (x.ip) { base 
 const D = { antojo: ['Antojo', 80, 120], lota: ['Dibujos', 80, 100], redonda: ['Redonda', 85, 85] }, foto = L.tarjeta?.foto, fondo = L.tarjeta?.fondo;
 const st = document.createElement('style'); document.head.append(st);
 export function tarjeta(id, u) {
-  const codigo = `<div class="tq__codigo" data-k="${esc(u)}">${svgQR(u)}</div>`, mesa = `<p class="tq__mesa">Mesa <b class="num">${n}</b></p>`, dib = fondo ? `style="--dibujos:url(${new URL(img(fondo), document.baseURI).href})"` : '';
+  const codigo = `<div class="tq__codigo" data-k="${esc(u)}">${svgQR(u)}</div>`, mesa = `<p class="tq__mesa">Mesa <b class="num">${n}</b></p>`, dib = fondo ? `<span class="tq__dibujos" aria-hidden="true">${`<img src="${img(fondo)}" alt="">`.repeat(4)}</span>` : ''; // como imágenes: los fondos repetidos se deforman al imprimir
   if (id === 'antojo') return `<article class="tq tq--antojo">${foto ? `<img class="tq__foto" src="${img(foto)}" alt="">` : ''}<h1 class="tq__grito">¿Se le antojó?</h1><p class="tq__texto">Pida desde su celular</p>${codigo}<footer>${mesa}${sello('tq__sello')}</footer></article>`;
-  if (id === 'lota') return `<article class="tq tq--lota" ${dib}>${sello('tq__sello')}<h1 class="tq__grito">Mire, elija y pida</h1>${codigo}${mesa}<p class="tq__texto">También llama a su garzón y pide la cuenta</p></article>`;
-  return `<article class="tq tq--redonda" ${dib}>${sello('tq__sello')}${codigo}<p class="tq__mesa">Mesa <b class="num">${n}</b></p><p class="tq__texto">Escanee y pida</p></article>`;
+  if (id === 'lota') return `<article class="tq tq--lota">${dib}${sello('tq__sello')}<h1 class="tq__grito">Mire, elija y pida</h1>${codigo}${mesa}<p class="tq__texto">También llama a su garzón y pide la cuenta</p></article>`;
+  return `<article class="tq tq--redonda">${dib}${sello('tq__sello')}${codigo}<p class="tq__mesa">Mesa <b class="num">${n}</b></p><p class="tq__texto">Escanee y pida</p></article>`;
 }
 function vista() {
   const [, w, h] = D[d]; st.textContent = `@page{size:${w}mm ${h}mm;margin:0}`;
