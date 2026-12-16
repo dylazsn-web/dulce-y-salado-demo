@@ -1,7 +1,7 @@
 // Tarjeta QR de la mesa, en tres diseños chicos. Sale con el nombre, los colores y las fotos del local.
 import { L, esc, ico, img, sello, arrancar, repintar } from './piezas.js';
 import { svgQR } from './qr.js';
-const q = new URLSearchParams(location.search); let n = +q.get('mesa') || 6, d = q.get('d') || 'antojo', base = L.publicada || location.href; const local = /^(localhost|127\.)/.test(location.hostname) && !L.publicada;
+const q = new URLSearchParams(location.search); let n = +q.get('mesa') || 6, d = q.get('d') || L.tarjeta?.diseno || 'antojo', base = L.publicada || location.href; const local = /^(localhost|127\.)/.test(location.hostname) && !L.publicada;
 // Desde el notebook, el celular no entiende «localhost»: se usa su dirección en el wifi.
 if (local) fetch('/_notebook').then(r => r.json()).then(x => { if (x.ip) { base = `http://${x.ip}:${x.puerto}/`; repintar(); } }).catch(() => {});
 const D = { antojo: ['Antojo', 80, 120], lota: ['Dibujos', 80, 100], redonda: ['Redonda', 85, 85] }, foto = L.tarjeta?.foto, fondo = L.tarjeta?.fondo;
