@@ -72,7 +72,7 @@ function escena() {
 
 function historia() {
   const h = W.historia, hechos = (h?.hechos || []).filter(x => producto(x.pid)); if (!hechos.length) return '';
-  return `<section class="historia" id="historia" data-k="historia" aria-labelledby="t-historia"><div class="wcaja"><header class="cab"><h2 class="cab__titulo" id="t-historia">${esc(h.titulo || 'Historia')}</h2>${h.texto ? `<p class="cab__texto">${esc(h.texto)}</p>` : ''}</header>
+  return `<section class="historia ${h.fondo ? 'historia--dibujos' : ''}" ${h.fondo ? `style="--dibujos:url(${new URL(img(h.fondo), document.baseURI).href})"` : ''} id="historia" data-k="historia" aria-labelledby="t-historia"><div class="wcaja"><header class="cab"><h2 class="cab__titulo" id="t-historia">${esc(h.titulo || 'Historia')}</h2>${h.texto ? `<p class="cab__texto">${esc(h.texto)}</p>` : ''}</header>
   <ol class="relatos">${hechos.map(r => { const x = producto(r.pid), ag = T.s.agotados[x.id], v = Object.keys(x.precios)[0], n = B().cuantos(it => it.pid === x.id);
     return `<li class="relato" data-k="${x.id}">${r.ano ? `<p class="relato__ano num">${esc(r.ano)}</p>` : ''}<h3 class="relato__nombre">${esc(x.nombre)}</h3><p class="relato__texto">${esc(r.texto)}</p>
     ${r.fuentes?.length ? `<div class="relato__fuente"><span>${r.fuentes.length > 1 ? 'Fuentes' : 'Fuente'}</span>${r.fuentes.map(f => fuera(f.url, esc(f.nombre))).join('')}</div>` : ''}
@@ -123,7 +123,8 @@ function donde() {
   const fila = (t, v, url, externo) => `<li class="dato"><span class="dato__que">${t}</span>${externo ? fuera(url, v, 'dato__valor') : `<a class="dato__valor num" href="${url}">${v}</a>`}</li>`;
   return `<section class="donde" id="donde" data-k="donde" aria-labelledby="t-donde"><div class="wcaja donde__caja"><header class="cab"><h2 class="cab__titulo" id="t-donde">${esc(W.donde?.titulo || 'Dónde estamos')}</h2><p class="donde__direccion">${esc(L.direccion || '')}</p>
   ${L.direccion ? `<p>${fuera(mapa, 'Abrir en el mapa', 'btn btn--suave btn--grande')}</p>` : ''}</header>
-  <ul class="datos">${L.telefono ? fila('Teléfono', esc(L.telefono), 'tel:+56' + L.telefono.replace(/\D/g, '')) : ''}${L.celular ? fila('Celular', esc(L.celular), tel(L.celular)) : ''}${L.instagram ? fila('Instagram', '@' + esc(L.instagram), 'https://www.instagram.com/' + encodeURIComponent(L.instagram) + '/', true) : ''}</ul></div></section>`;
+  <ul class="datos">${L.telefono ? fila('Teléfono', esc(L.telefono), 'tel:+56' + L.telefono.replace(/\D/g, '')) : ''}${L.celular ? fila('Celular', esc(L.celular), tel(L.celular)) : ''}${L.instagram ? fila('Instagram', '@' + esc(L.instagram), 'https://www.instagram.com/' + encodeURIComponent(L.instagram) + '/', true) : ''}</ul>
+  ${L.direccion && navigator.onLine ? `<div class="donde__mapa" data-k="mapa" data-ajeno><iframe title="Mapa: ${esc(L.direccion)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent((W.donde?.mapa || L.nombre + ', ' + L.direccion))}&z=16&hl=es-419&output=embed"></iframe></div>` : ''}</div></section>`;
 }
 
 const pie = () => `<footer class="wpie" data-k="pie"><div class="wcaja wpie__caja">${sello('sello')}<p class="wpie__marca"><b>${esc(L.nombre)}</b>${L.lema ? `<span>${esc(L.lema)}</span>` : ''}</p>
@@ -216,6 +217,8 @@ function cuna(a1, a2, pasos) {
 const fotoEscena = (src, clase = '', estilo = '') => `<img class="${clase}" src="${img(src)}" alt="" decoding="async" draggable="false" ${estilo ? `style="${estilo}"` : ''}>`;
 function comidaHtml(p, i) {
   if (p.capas) return `<div class="comida comida--capas" data-c="${i}"><div class="comida__dentro">${capasDe(p).map((c, k) => `<div class="capa">${k ? '<i class="capa__sombra"></i>' : ''}${fotoEscena(c.img)}</div>`).join('')}${fotoEscena(p.armado.img, 'comida__armado')}</div></div>`;
+  // Con foto de la pizza abierta y del trozo: tres imágenes con volumen real. Parte entera, el trozo se levanta y queda a la vista la masa por dentro.
+  if (p.corte?.abierta) { const q = p.corte; return `<div class="comida comida--corte" data-c="${i}"><div class="comida__dentro">${fotoEscena(q.abierta, 'comida__capa')}${fotoEscena(p.img, 'comida__capa comida__entera')}<div class="comida__sombra3d">${fotoEscena(q.trozo)}</div>${fotoEscena(p.img, 'comida__capa comida__plano', `clip-path:polygon(${q.cuna})`)}<div class="comida__3d">${fotoEscena(q.trozo)}</div></div></div>`; }
   if (p.corte) { const { desde, hasta } = p.corte; return `<div class="comida comida--corte" data-c="${i}"><div class="comida__dentro">${fotoEscena(p.img, 'comida__resto', `clip-path:${cuna(hasta, desde + 360, 28)}`)}<div class="comida__trozo-sombra">${fotoEscena(p.img, '', `clip-path:${cuna(desde, hasta, 6)}`)}</div><div class="comida__trozo">${fotoEscena(p.img, '', `clip-path:${cuna(desde, hasta, 6)}`)}</div></div></div>`; }
   return `<div class="comida" data-c="${i}"><div class="comida__dentro">${fotoEscena(p.img)}</div></div>`;
 }
@@ -236,7 +239,8 @@ function montar(tabla) {
       c.capas = $$('.capa', el).map((e, k) => ({ el: e, sombra: $('.capa__sombra', e), dato: datos[k], lado: k % 2 ? 1 : -1, rotulo: $(`.rotulo-capa[data-c="${i}"][data-n="${k}"]`, d), ini: 0.16 + Math.max(0, k - 1) * (0.52 / Math.max(1, n - 2)), dur: 0.15, puesta: false, orden: datos[k].nombre ? orden++ : -1 }));
       c.armado = $('.comida__armado', el);
     }
-    if (p.corte) { c.trozo = $('.comida__trozo', el); c.trozoSombra = $('.comida__trozo-sombra', el); }
+    if (p.corte?.abierta) { c.entera = $('.comida__entera', el); c.plano = $('.comida__plano', el); c.t3 = $('.comida__3d', el); c.s3 = $('.comida__sombra3d', el); }
+    else if (p.corte) { c.trozo = $('.comida__trozo', el); c.trozoSombra = $('.comida__trozo-sombra', el); }
     return c;
   });
   const fotos = $$('img', d); let faltan = fotos.length; const lista = () => { if (--faltan > 0) return; E.intro0 = performance.now(); d.classList.add('es-lista'); pedir(); };
@@ -259,6 +263,9 @@ function medir() {
       const A = p.armado, k = w / A.w, alto = A.h * k, arriba = -alto + (p.base || 0) * alto - alza;
       c.capas.forEach(l => { const q = l.dato; caja(l.el, q.w * k, q.h * k, -q.w * k / 2 + (q.x || 0) * k + corr, arriba + q.y * k); l.cy = arriba + q.y * k + q.h * k / 2; });
       caja(c.armado, w, alto, -w / 2 + corr, arriba); c.alto = alto; c.w = w;
+      // Mientras flotan van todas al centro y a la misma distancia; el calce fino de cada capa aparece recién al caer.
+      const pasos = c.capas.map((l, n) => (n ? c.capas[n - 1].cy - l.cy : 0)), medio = pasos.reduce((x, y) => x + y, 0) / Math.max(1, pasos.length - 1);
+      c.capas.forEach((l, n) => { l.centro = -(l.dato.x || 0) * k; l.extra = n ? medio - pasos[n] : 0; });
       // Separación entre capas mientras flotan, en unidades de la cámara: lo que cabe sobre el plato.
       E.z0 = movil ? 0.78 : 0.74;
       E.G = clamp(((by - (movil ? 72 : 84)) / E.z0 - alto) / Math.max(1, c.capas.length - 1), 10, fw * 0.17);
@@ -266,6 +273,7 @@ function medir() {
       E.corre = movil ? Hh * 0.47 - (by - E.z0 * (alto + (c.capas.length - 1) * E.Gh)) : 0;
     } else {
       const alto = w * p.h / p.w; caja(c.el, w, alto, -w / 2 + corr, -alto + (p.base || 0) * alto - alza); c.alto = alto; c.w = w;
+      if (c.t3) { const q = p.corte, tw = q.tw * w, th = tw * q.th; for (const e of [c.t3, c.s3]) caja(e, tw, th, q.tx * w - tw / 2, q.ty * alto - th); }
     }
     caja(E.contactos[i], w * 0.9, w * 0.22, -w * 0.45 + corr, (p.base || 0) * c.alto - w * 0.15 - alza);
   });
@@ -296,7 +304,13 @@ function cuadro(ahora) {
     if (op > 0.002) {
       pon(c.el, 'opacity', r2(op)); pon(c.el, 'transform', `translate3d(0,${r2(ty)}px,0) rotate(${r2(rot)}deg) scale(${r2(esc_ * 1000) / 1000})`);
       if (p.capas) { const t = clamp((s - E.a[i]) / Math.max(0.2, (p.largo || 1) - D)), v = capasCuadro(c, p, i, t, ahora, intro); u = v.u; z = v.z; sigue ||= v.flota && !quieto.matches && s < fin(i); }
-      if (p.corte) { const q = suave(f), a = (p.corte.desde + p.corte.hasta) / 2 * RAD, lejos = (p.corte.lejos ?? 0.16) * c.w * q, mov = `translate3d(${r2(Math.cos(a) * lejos)}px,${r2(Math.sin(a) * lejos)}px,0) rotate(${r2(q * 3)}deg) scale(${r2(1000 + q * 40) / 1000})`; pon(c.trozo, 'transform', mov); pon(c.trozoSombra, 'transform', `translate3d(${r2(Math.cos(a) * lejos)}px,${r2(Math.sin(a) * lejos + q * c.w * 0.035)}px,0) rotate(${r2(q * 3)}deg)`); pon(c.trozoSombra, 'opacity', r2(q * 0.5)); }
+      if (c.t3) {
+        const g = suave(clamp(f / 0.92)), w = c.w, x3 = r2(w * 0.1 * g), y3 = r2(w * (0.27 * g - 0.07 * Math.sin(Math.PI * g))), k = 1 + 0.2 * g, giro = -8 + 14 * g, alto = 0.76 + 0.24 * clamp(g / 0.7);
+        pon(c.entera, 'opacity', r2(1 - clamp(f / 0.07))); pon(c.plano, 'opacity', r2(1 - clamp((f - 0.06) / 0.1))); pon(c.plano, 'transform', `translate3d(0,${r2(w * 0.05 * g)}px,0) scale(${r2(k * 100) / 100})`);
+        pon(c.t3, 'opacity', r2(clamp((f - 0.04) / 0.08))); pon(c.t3, 'transform', `translate3d(${x3}px,${y3}px,0) rotate(${r2(giro)}deg) scale(${r2(k * 1000) / 1000},${r2(k * alto * 1000) / 1000})`);
+        pon(c.s3, 'opacity', r2(0.42 * g)); pon(c.s3, 'transform', `translate3d(${r2(x3 + w * 0.02)}px,${r2(y3 + w * 0.06 * g)}px,0) rotate(${r2(giro)}deg) scale(${r2(k * 0.98 * 1000) / 1000},${r2(k * alto * 0.94 * 1000) / 1000})`);
+      }
+      else if (p.corte) { const q = suave(f), a = (p.corte.desde + p.corte.hasta) / 2 * RAD, lejos = (p.corte.lejos ?? 0.16) * c.w * q, mov = `translate3d(${r2(Math.cos(a) * lejos)}px,${r2(Math.sin(a) * lejos)}px,0) rotate(${r2(q * 3)}deg) scale(${r2(1000 + q * 40) / 1000})`; pon(c.trozo, 'transform', mov); pon(c.trozoSombra, 'transform', `translate3d(${r2(Math.cos(a) * lejos)}px,${r2(Math.sin(a) * lejos + q * c.w * 0.035)}px,0) rotate(${r2(q * 3)}deg)`); pon(c.trozoSombra, 'opacity', r2(q * 0.5)); }
     }
     const som = E.contactos[i], os = p.sombra === false ? 0 : e * e * (1 - clamp(x * 1.4)) * (p.capas ? clamp(intro * 2) : 1);
     pon(som, 'visibility', os > 0.002 ? 'visible' : 'hidden'); if (os > 0.002) { pon(som, 'opacity', r2(os)); pon(som, 'transform', `scale(${r2(0.55 + 0.45 * e)})`); }
@@ -336,11 +350,11 @@ function capasCuadro(c, p, i, t, ahora, intro) {
   const z = mezcla(E.z0, 1, suave(clamp((t - 0.16) / 0.66))), m = clamp((t - 0.86) / 0.07), corre = (E.corre || 0) * (1 - u);
   let alza = 0, flota = false, puestas = 0;
   for (let k = 0; k < N; k++) {
-    const l = c.capas[k], cae = k ? suave(clamp((t - l.ini) / l.dur)) : 1, g = G * (1 - cae), rel = Math.min(1.5, g / E.G); alza += g;
+    const l = c.capas[k], cae = k ? suave(clamp((t - l.ini) / l.dur)) : 1, g = G * (1 - cae), rel = Math.min(1.5, g / E.G); alza += g + (k ? l.extra * Math.min(1, rel) : 0);
     if (rel > 0.01) flota = true;
     const di = clamp(intro * 1.8 - (N - 1 - k) * 0.11), vaiven = quieto.matches || !k ? 0 : Math.sin(ahora / 1150 + k * 1.7) * 3.5 * Math.min(1, rel);
     const y = -alza + vaiven + (1 - sale(di)) * 90;
-    pon(l.el, 'transform', `translate3d(${r2(l.lado * rel * fw * 0.03)}px,${r2(y)}px,0) rotate(${r2(l.lado * rel * 2)}deg)`);
+    pon(l.el, 'transform', `translate3d(${r2((l.centro || 0) * Math.min(1, rel))}px,${r2(y)}px,0)`);
     pon(l.el, 'opacity', r2(clamp(di * 2.2) * (1 - clamp((m - 0.5) / 0.5))));
     if (l.sombra) { const r = Math.min(1, rel); pon(l.sombra, 'transform', `translate3d(0,${r2(g * 0.9)}px,0) scale(${r2(1 - 0.14 * r)})`); pon(l.sombra, 'opacity', r2(0.62 - 0.4 * r)); }
     const puesta = cae > 0.9; if (puesta && !l.puesta && k && E.s > E.sAntes && intro >= 1) sonar.tic(); l.puesta = puesta;

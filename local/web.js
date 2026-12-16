@@ -42,8 +42,12 @@ export default {
       pid: 'pizzas.de-la-casa', eco: 'De la Casa', largo: 1.15, ancho: 0.9, base: 0.5, alza: 0.3, giro: -24, sombra: false,
       img: 'grande/delacasa-recorte.webp', w: 836, h: 722,
       plato: { w: 1.08, h: 0.86, x: -0.01, y: -0.03 },
-      // El trozo que se separa: ángulos en grados (0 = derecha, 90 = abajo), y cuánto se aleja (fracción del ancho).
-      corte: { desde: 8, hasta: 52, lejos: 0.17 },
+      // El trozo que se levanta.
+      corte: {
+        abierta: 'grande/delacasa-abierta.webp', trozo: 'grande/delacasa-trozo.webp', // misma pizza sin un trozo, y ese trozo en el aire
+        cuna: '50.5% 49%,74% 89%,66% 97%,51% 100%,36% 97%,28% 89%', // dónde está el trozo en la pizza entera
+        tw: 0.525, th: 852 / 908, tx: 0.52, ty: 0.976, // ancho del trozo, proporción, y dónde apoya su borde
+      },
     },
     {
       // La foto trae su propio plato: el del mesón toma su forma y queda debajo.
@@ -61,6 +65,7 @@ export default {
   // Solo hechos con fuente, cruzados con platos de la carta.
   historia: {
     titulo: 'Nombres con historia',
+    fondo: 'fondo-lota.webp',
     texto: 'Cuatro nombres de la carta que también son parte de la historia de Lota.',
     hechos: [
       { pid: 'hamburguesas.baldomero-lillo', ano: '1867', texto: 'Nace en Lota el escritor Baldomero Lillo.', fuentes: [MEMORIA] },

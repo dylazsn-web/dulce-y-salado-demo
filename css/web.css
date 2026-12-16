@@ -377,3 +377,15 @@ html { scroll-padding-top: calc(var(--web-barra) + 12px); caret-color: var(--mar
 [data-sobre-negro] .wbarra { color: var(--sobre-escena); }
 [data-sobre-negro] .wbarra::before { background: rgb(0 0 0 / 0.55); -webkit-mask: none; mask: none; }
 [data-sobre-negro] .wbarra .glifo { background: rgb(255 255 255 / 0.14); color: var(--sobre-escena); box-shadow: none; }
+
+/* Pizza con volumen: entera, abierta y el trozo en el aire */
+.comida__capa { position: absolute; inset: 0; will-change: opacity, transform; } .comida__plano { transform-origin: 50% 97%; }
+.comida__3d, .comida__sombra3d { position: absolute; opacity: 0; transform-origin: 49% 100%; will-change: transform, opacity; } .comida__sombra3d { filter: brightness(0) blur(12px); }
+
+/* Dibujos de Lota detrás de la historia */
+.historia--dibujos { position: relative; isolation: isolate; }
+.historia--dibujos::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--dibujos) 50% 0 / 420px; opacity: 0.2; }
+.historia--dibujos .cab__texto, .historia--dibujos .relato__texto { color: rgb(255 255 255 / 0.84); }
+
+.donde__mapa { grid-column: 1 / -1; height: clamp(260px, 42vh, 420px); border-radius: var(--r-5); overflow: hidden; background: var(--relleno); box-shadow: var(--sombra-2); }
+.donde__mapa iframe { display: block; width: 100%; height: 100%; border: 0; }

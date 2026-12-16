@@ -13,6 +13,7 @@ export default {
   celular: '9 7656 8223',
   instagram: 'dulceysaladolota',
   sello: 'img/sello.png',
+  tarjeta: { foto: 'grande/guameco-recorte.webp', fondo: 'fondo-lota.webp' }, // tarjeta QR de las mesas
   carta,
   estaciones: [
     { id: 'plancha', nombre: 'Plancha' },

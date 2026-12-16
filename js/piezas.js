@@ -245,6 +245,10 @@ export function arrancar(pantalla, { vista, hechos = {}, alCambiar, cada = 0 }) 
   addEventListener('scroll', alDesplazar, { passive: true }); alDesplazar();
   addEventListener('hashchange', () => { H.id = null; H.abierta = false; repintar(); scrollTo(0, 0); });
   repintar(); if (cada) setInterval(() => { if (!document.hidden) repintar(); }, cada);
-  if (VERSION && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (VERSION && 'serviceWorker' in navigator) {
+    // Si hay una versión nueva recién al abrir, se recarga sola una vez; más tarde no, para no cortar un pedido.
+    const habia = navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && performance.now() < 12000) location.reload(); });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
   return T;
 }
