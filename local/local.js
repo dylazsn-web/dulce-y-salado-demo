@@ -41,6 +41,7 @@ export default {
     { id: 'transferencia', nombre: 'Transferencia' },
   ],
   propina: 10,
+  acompana: 'cafeteria', // lo que conviene ofrecer con cada pedido
   fondoCaja: 50000, // ejemplo
   gastosRapidos: ['Pan', 'Verduras', 'Gas', 'Aseo', 'Transporte'],
   // Promo de EJEMPLO: la real la pone el dueño desde su pantalla.
@@ -53,5 +54,8 @@ export default {
     { mesa: 11, min: 3, items: [['sandwich.subterra', '', 1, 'Sin ají'], ['hamburguesas.baldomero-lillo', '', 1], ['cafeteria.capuchino-grande', '', 1]] },
   ],
   // Ventas INVENTADAS para que el reporte tenga forma. La pantalla lo dice.
-  ejemplo: { cuentas: 58, semilla: 549, respuestas: [42, 65, 38, 51, 74, 47] },
+  ejemplo: { cuentas: 58, semilla: 549, respuestas: [42, 65, 38, 51, 74, 47],
+    cocina: { plancha: { n: 41, min: 11.4 }, pizzas: { n: 12, min: 17.2 }, cafeteria: { n: 33, min: 4.6 } }, // minutos
+    quitados: [['cafeteria.te', '', 1, '13:20'], ['completos.italiano', '', 0, '18:05']],
+    dias: [0.78, 0.97, 1.16, 1.24, 0.55, 0.74, 0.89, 0.83, 1.02, 1.21, 1.32, 0.6, 0.81] },
 };

@@ -95,3 +95,19 @@ body:has(.pie-fijo--columna) .brindis { bottom: calc(150px + env(safe-area-inset
 .plato__cambia { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; font-size: var(--t-s); font-weight: var(--peso-medio); color: var(--texto-2); } .plato__cambia .ico { width: 15px; height: 15px; }
 .opcion--quita[aria-pressed="true"] { background: var(--inverso); color: var(--sobre-inverso); box-shadow: none; }
 .comanda__cambio { grid-column: 2; justify-self: start; margin-top: 6px; padding: 3px 12px; border-radius: 12px; background: var(--alerta); color: var(--sobre-alerta); font-size: var(--t-m); font-weight: var(--peso-fuerte); }
+
+/* ---------- Panel del dueño ---------- */
+.periodo { max-width: 220px; margin: 0 4px 14px; }
+.venta-hoy__total--largo { font-size: clamp(2.75rem, 14vw, 3.75rem); }
+.versus { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin: 8px 4px 0; font-size: var(--t-s); color: var(--texto-2); }
+.versus b { padding: 3px 10px; border-radius: 12px; background: var(--ok-suave); color: var(--ok-texto); font-weight: var(--peso-fuerte); } .versus.es-baja b { background: var(--relleno); color: var(--alerta-texto); }
+.horas--dobles .horas__barra u { position: absolute; bottom: 0; left: 50%; width: min(24px, 88%); height: calc(var(--a) * 1%); transform: translateX(-50%); border-radius: 7px 7px 2px 2px; background: var(--relleno-2); } .horas--dobles .horas__barra i { position: relative; }
+.horas--dias .horas__barra i { width: 18px; } .horas--dias .horas__barra.es-mayor i { width: 20px; } .horas--dias .horas__barra u { width: 34px; } .horas__eje--dias span:nth-child(even) { visibility: visible; }
+.grafico__clave { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: var(--t-xs); color: var(--texto-2); } .grafico__clave i, .grafico__clave u { width: 10px; height: 10px; border-radius: 3px; background: var(--texto-3); } .grafico__clave u { margin-left: 10px; background: var(--relleno-2); }
+.vivo { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-xs); font-weight: var(--peso-fuerte); color: var(--ok-texto); } .vivo::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--exito); }
+@media (prefers-reduced-motion: no-preference) { .vivo::before { animation: late 1600ms var(--curva-salida) infinite; } }
+.ahora { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 8px; margin: 0; } .ahora .grupo { margin: 0; padding: 14px 12px; display: grid; align-content: start; gap: 2px; } .ahora dd { margin: 0; font-size: var(--t-xl); font-weight: var(--peso-titulo); letter-spacing: -0.03em; line-height: 1.15; white-space: nowrap; } .ahora dd small { font-size: var(--t-s); font-weight: var(--peso-texto); letter-spacing: 0; color: var(--texto-2); } .ahora dt { font-size: var(--t-xs); color: var(--texto-2); line-height: 1.25; } .ahora .es-ojo dd { color: var(--alerta-texto); }
+.revisar .es-ojo > .ico:first-child { color: var(--alerta-texto); }
+.barras__fila { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; padding: 12px 16px 14px; } .barras__fila > span:first-child { font-weight: var(--peso-medio); line-height: 1.25; } .barras__fila small { display: block; font-size: var(--t-xs); font-weight: var(--peso-texto); color: var(--texto-2); } .barras__fila b { font-weight: var(--peso-fuerte); } .barras__fila .ranking__barra { grid-column: 1 / -1; margin-top: 8px; height: 6px; border-radius: 3px; }
+.horas__barra b { transform: none; translate: -50% 0; } .horas--dobles .horas__barra b { bottom: calc(max(var(--v), var(--a)) * 1% + 8px); }
+[data-k="v-sem"] .venta-hoy__hechos dd { font-size: var(--t-xl); }

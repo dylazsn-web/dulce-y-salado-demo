@@ -89,12 +89,13 @@ const hechos = {
     // «atras» deshace un toque equivocado; si no, solo se avanza.
     if (!o.atras && EST.indexOf(o.a) <= EST.indexOf(e.a)) return;
     e.a = o.a; e.ms = o.ms;
+    if (o.a === 'lista') e.listaMs ||= o.ms; else if (o.a !== 'entregada') delete e.listaMs; // para saber cuánto demora cada estación
   },
   quitar(s, L, o) {
     const p = s.pedidos[o.pedido], i = p?.items.find(x => x.lid === o.lid);
     const c = s.cuentas[p?.cuenta];
     if (!i || i.quitado || !c || c.cerrada) return;
-    i.quitado = true; i.quitadoMs = o.ms;
+    i.quitado = true; i.quitadoMs = o.ms; i.quitadoPor = o.por || '';
     cerrarSiVacia(s, c, o.ms);
   },
   // Cambiar la preparación de algo ya enviado, mientras la cocina no lo tenga listo.
@@ -247,27 +248,51 @@ export function ventasEjemplo(L) {
     const total = items.reduce((t, i) => t + i.cant * i.precio, 0), m = rnd();
     return { hora: horas[Math.floor(rnd() * horas.length)], items, total, pagos: [{ medio: m < 0.28 ? 'efectivo' : m < 0.83 ? 'tarjeta' : 'transferencia', monto: total }], propina: 0 };
   });
+  // Quién atendió y por dónde entró cada cuenta de ejemplo: se reparte por orden, sin tocar el azar de arriba.
+  const n = L.garzones.length; r.forEach((c, i) => { c.canal = ['mesa', 'mesa', 'qr', 'mesa', 'mostrador', 'mesa', 'qr', 'mesa', 'telefono', 'web'][i % 10]; c.por = ['mesa', 'qr'].includes(c.canal) ? L.garzones[(i * 3) % 7 < 4 ? 0 : 1 % n] : ''; });
   ejemplos.set(L, r); return r;
 }
 export function reporte(s, L) {
   const vivas = Object.values(s.cuentas).filter(c => c.cerrada && !c.anulada).map(c => ({
-    hora: new Date(c.cerrada).getHours(), items: itemsDe(s, c).filter(i => !i.quitado).map(i => ({ ...i, nombre: i.cocina })), total: totales(s, c).consumo, pagos: c.pagos, propina: c.propina,
+    hora: new Date(c.cerrada).getHours(), items: itemsDe(s, c).filter(i => !i.quitado).map(i => ({ ...i, nombre: i.cocina })), total: totales(s, c).consumo, pagos: c.pagos, propina: c.propina, canal: s.pedidos[c.pedidos[0]]?.canal || 'mesa', por: s.pedidos[c.pedidos[0]]?.por || '',
   }));
   const todas = [...ventasEjemplo(L), ...vivas];
-  const horas = {}, medios = Object.fromEntries(L.medios.map(m => [m.id, 0])), prod = {};
+  const horas = {}, medios = Object.fromEntries(L.medios.map(m => [m.id, 0])), prod = {}, canales = {}, garzones = Object.fromEntries(L.garzones.map(g => [g, { nombre: g, total: 0, cuentas: 0 }]));
   let ventas = 0, propinas = 0;
   for (const c of todas) {
     ventas += c.total; propinas += c.propina; horas[c.hora] = (horas[c.hora] || 0) + c.total;
+    canales[c.canal] = (canales[c.canal] || 0) + c.total; if (garzones[c.por]) { garzones[c.por].total += c.total; garzones[c.por].cuentas++; }
     for (const i of c.items) { const k = (prod[i.pid] ||= { pid: i.pid, nombre: i.nombre, cant: 0, total: 0 }); k.cant += i.cant; k.total += i.cant * i.precio; }
   }
   // La plata recibida cuenta aunque la cuenta siga abierta (pago a medias).
   for (const c of [...ventasEjemplo(L), ...Object.values(s.cuentas)]) for (const p of c.pagos) medios[p.medio] += p.monto;
   const resp = [...L.ejemplo.respuestas, ...(s.respuestas || [])];
+  // Minutos que demora cada estación en dejar listo un pedido, y lo que se quitó después de enviado.
+  const cocina = L.estaciones.map(e => { const ej = L.ejemplo.cocina?.[e.id] || { n: 0, min: 0 }, v = Object.values(s.pedidos).map(p => p.est[e.id]?.listaMs && (p.est[e.id].listaMs - p.enviadoMs) / 60000).filter(x => x > 0), n = ej.n + v.length; return { id: e.id, nombre: e.nombre, n, min: n ? (ej.n * ej.min + v.reduce((a, b) => a + b, 0)) / n : 0 }; });
+  const quitados = [...(L.ejemplo.quitados || []).map(([pid, v, g, hora]) => ({ nombre: indice(L).get(pid).cocina || indice(L).get(pid).nombre, monto: precioBase(L, pid, v), por: L.garzones[g] || '', hora })),
+    ...Object.values(s.pedidos).flatMap(p => p.items.filter(i => i.quitado).map(i => ({ nombre: i.cocina, monto: i.cant * i.precio, por: i.quitadoPor || '', ms: i.quitadoMs })))];
+  const cat = L.acompana, sinAcompanar = cat ? todas.filter(c => !c.items.some(i => indice(L).get(i.pid)?.cat === cat)).length : 0;
   return {
+    canales, garzones: Object.values(garzones).sort((a, b) => b.total - a.total), cocina, quitados, sinAcompanar,
     ventas, propinas, cuentas: todas.length, promedio: Math.round(ventas / todas.length), horas, medios,
     top: Object.values(prod).sort((a, b) => b.cant - a.cant || b.total - a.total),
     gastos: s.gastos.filter(g => !g.anulado).reduce((t, g) => t + g.monto, 0), abiertas: Object.values(s.cuentas).filter(c => !c.cerrada).length,
     efectivoEsperado: L.fondoCaja + medios.efectivo - s.gastos.filter(g => !g.anulado).reduce((t, g) => t + g.monto, 0), respuesta: Math.round(resp.reduce((a, b) => a + b, 0) / resp.length), vivas: vivas.length,
     porCobrar: Object.values(s.cuentas).filter(c => !c.cerrada).reduce((t, c) => t + totales(s, c).falta, 0),
   };
+}
+
+// Los 13 días anteriores, inventados a partir del día de ejemplo. El último de la lista es ayer; hace 7 días está el mismo día de la semana pasada.
+export function diasEjemplo(L) {
+  const base = ventasEjemplo(L).reduce((t, c) => t + c.total, 0), f = L.ejemplo.dias || [0.8, 0.9, 1.1, 1.2, 0.7, 0.8, 0.9, 0.85, 1, 1.15, 1.25, 0.75, 0.85];
+  return f.map(x => Math.round((base * x) / 100) * 100);
+}
+export function horasEjemplo(L) { // ventas por hora del mismo día de la semana pasada
+  const h = {}, t = diasEjemplo(L).at(-7); let s = 0; for (const c of ventasEjemplo(L)) h[c.hora] = (h[c.hora] || 0) + c.total;
+  const k = Object.keys(h); k.forEach((x, i) => { h[x] *= [1.2, 0.8, 0.95, 1.3, 0.7, 1.6, 1.4, 0.72, 0.9, 1.1, 1.3][i % 11]; s += h[x]; }); for (const x of k) h[x] = (h[x] * t) / s; return h;
+}
+// Lo que pasa en este minuto. Esto no es ejemplo: sale de las mesas y comandas abiertas.
+export function ahoraMismo(s, L, ahora = Date.now(), atraso = 15) {
+  const vs = Object.keys(s.mesas).map(n => vistaMesa(s, +n, ahora)), cs = L.estaciones.flatMap(e => comandas(s, e.id)).filter(c => c.estado !== 'lista' && c.items.some(i => !i.quitado));
+  return { mesas: vs.length, ocupadas: vs.filter(v => v.cuenta).length, comandas: cs.length, atrasadas: cs.filter(c => minutos(c.desde, ahora) >= atraso), llamando: avisosActivos(s).filter(a => !a.tomado).length, porAprobar: porAprobar(s).length, porCobrar: Object.values(s.cuentas).filter(c => !c.cerrada).reduce((t, c) => t + totales(s, c).falta, 0) };
 }
