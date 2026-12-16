@@ -1,6 +1,6 @@
 // La web del local: portada con la escena del mesón, historia, promo, carta viva y pedido para retirar.
 // Todo lo propio del restaurante sale de local/local.js y local/web.js; si a un local le falta una sección, se omite.
-import { L, T, esc, clp, ico, H, hoja, hojaProducto, abrirHoja, cerrarHoja, arrancar, repintar, botonModo, foto, fotoPlato, referencial, rotulo, precio, precioDeHoy, cantidad, categorias, buscador, borrador, accionesPedido, segmento, producto, sello, img, plural, nombreCompleto, celebrar } from './piezas.js';
+import { L, T, esc, clp, ico, H, hoja, hojaProducto, listaPedido, abrirHoja, cerrarHoja, arrancar, repintar, botonModo, foto, fotoPlato, referencial, rotulo, precio, precioDeHoy, cantidad, categorias, buscador, borrador, accionesPedido, segmento, producto, sello, img, plural, nombreCompleto, celebrar } from './piezas.js';
 import { precioDe } from './nucleo.js';
 import { $, $$, sonar, vibrar, destello, hora, sinTildes } from './base.js';
 
@@ -143,7 +143,7 @@ function hojas() {
     case 'pedido': {
       const its = B().items, listo = its.length && ui.nombre.trim().length >= 2;
       if (!its.length) return hoja('Mi pedido', 'Todavía no ha elegido nada.', `<footer class="hoja__pie"><button class="btn btn--principal btn--grande" type="button" data-a="aLaCarta">Ver la carta</button></footer>`);
-      return hoja('Mi pedido', `Para retirar en ${esc(L.direccion)}.`, `<ul class="lista grupo grupo--hundido">${its.map(i => { const p = producto(i.pid); return `<li class="producto producto--con-foto es-elegido" data-k="${i.lid}"><button class="producto__toque" type="button" data-a="editar" data-l="${i.lid}">${fotoPlato(p, 'producto__foto')}<span class="producto__nombre">${esc(p.nombre)}${i.var ? ', ' + esc(i.var.toLowerCase()) : ''}</span><span class="producto__precio num">${clp(i.cant * precioDeHoy(i.pid, i.var))}</span></button><div class="producto__pie"><button class="nota-boton" type="button" data-a="editar" data-l="${i.lid}">${ico('lapiz', 'ico--s')}${i.nota ? `<span class="nota">${esc(i.nota)}</span>` : 'Agregar nota'}</button>${cantidad(i.cant, `data-l="${i.lid}"`)}</div></li>`; }).join('')}</ul>
+      return hoja('Mi pedido', `Para retirar en ${esc(L.direccion)}.`, `${listaPedido(its)}
       <label class="campo hoja__grupo"><span>Su nombre</span><input type="text" maxlength="40" autocomplete="given-name" autocapitalize="words" placeholder="Para llamarlo al retirar" data-i="nombre" value="${esc(ui.nombre)}"></label>
       <label class="campo hoja__grupo"><span>Teléfono (opcional)</span><input type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="Por si hay que avisarle algo" data-i="tel" value="${esc(ui.tel)}"></label>
       <div class="hoja__grupo"><h3>Hora de retiro</h3>${segmento(ui.horas, ui.hora, 'hora', 'Hora de retiro', 'retiro-horas')}</div>

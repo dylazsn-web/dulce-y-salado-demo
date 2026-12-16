@@ -1,4 +1,4 @@
-import { L, T, esc, clp, ico, H, hojaProducto, abrirHoja, cerrarHoja, arrancar, repintar, celebrar, precuenta, imprimirPapel, barra, barraMarca, rotulo, precio, precioDeHoy, categorias, buscador, cantidad, borrador, accionesPedido, accionesCobro, cobro, calcularCobro, htmlPartes, segmento, producto, conVar, plural, mmss, nombreEstacion, iconoEstacion, iconoMedio } from './piezas.js';
+import { L, T, esc, clp, ico, H, hoja, hojaProducto, listaPedido, ofrecerDeshacer, abrirHoja, cerrarHoja, arrancar, repintar, celebrar, precuenta, imprimirPapel, barra, barraMarca, rotulo, precio, precioDeHoy, categorias, buscador, cantidad, borrador, accionesPedido, accionesCobro, cobro, calcularCobro, htmlPartes, segmento, producto, conVar, plural, mmss, nombreEstacion, iconoEstacion, iconoMedio } from './piezas.js';
 import { vistaMesa, avisosActivos, avisoAtrasado, textoAviso, porAprobar, itemsDe, totales } from './nucleo.js';
 import { $, sonar, vibrar, destello, hora, sinTildes } from './base.js';
 
@@ -14,7 +14,7 @@ function avisos(s, ahora) {
   const as = avisosActivos(s).map(a => {
     const rojo = avisoAtrasado(a, ahora), i = rojo ? 'alerta' : a.tipo === 'cuenta' ? 'recibo' : a.tipo === 'algo' ? 'mas' : 'campana';
     const b = !a.tomado ? `<button class="btn btn--principal" type="button" data-a="voy" data-k="${a.key}" data-key="${a.key}">Voy</button>` : a.tipo === 'cuenta' && s.mesas[a.mesa].cuenta ? `<a class="btn btn--suave" data-k="c${a.key}" href="#m/${a.mesa}/cuenta">Cobrar</a>` : `<button class="btn btn--suave" type="button" data-k="l${a.key}" data-a="atendido" data-key="${a.key}">Listo</button>`;
-    return `<article class="aviso ${rojo ? 'es-urgente' : ''} ${a.tomado ? 'es-tomado' : ''}" data-k="a${a.id}"><span class="aviso__ico">${ico(a.tomado ? 'check' : i)}</span><div><h2 class="aviso__mesa">Mesa ${a.mesa}<span class="aviso__hace num">${a.tomado ? esc(a.por) + ' va' : 'hace ' + mmss(ahora - a.ms)}</span></h2><p class="aviso__motivo">${esc(may(textoAviso(L, a)))}</p></div>${b}</article>`;
+    return `<article class="aviso ${rojo ? 'es-urgente' : ''} ${a.tomado ? 'es-tomado' : ''}" data-k="a${a.id}"><span class="aviso__ico">${ico(a.tomado ? 'check' : i)}</span><div><h2 class="aviso__mesa">Mesa ${a.mesa}<span class="aviso__hace num">${a.tomado ? esc(a.por) + ' va' : ahora - a.ms < 10000 ? 'recién' : 'hace ' + mmss(ahora - a.ms)}</span></h2><p class="aviso__motivo">${esc(may(textoAviso(L, a)))}</p></div>${b}</article>`;
   });
   const listos = Object.keys(s.mesas).flatMap(n => vistaMesa(s, +n, ahora).listos.map(l => ({ ...l, n })));
   as.push(...listos.map(l => `<article class="aviso es-listo" data-k="l${l.pedido}${l.est}"><span class="aviso__ico">${ico('plato')}</span><div><h2 class="aviso__mesa">Mesa ${l.n}<span class="aviso__hace">${esc(nombreEstacion(l.est))}</span></h2><p class="aviso__motivo">Listo para llevar a la mesa</p></div><button class="btn btn--principal" type="button" data-a="entregar" data-p="${l.pedido}" data-e="${l.est}">Llevado</button></article>`));
@@ -61,7 +61,7 @@ function vPedido(n) {
   return pantalla('pedido' + n, `${barra(abierta ? '#m/' + n : '#', 'Mesa ' + n, abierta ? 'Agregar a la cuenta' : 'Tomar pedido')}
   <main class="pantalla__cuerpo pantalla__cuerpo--con-pie">${buscador(ui.busca)}${categorias(q ? '' : ui.cat, b.deCat)}
   ${cats.map(c => `<section class="tramo" data-k="s${c.id}">${rotulo(c)}<ul class="grupo">${c.productos.map(filaProducto).join('')}</ul></section>`).join('') || `<p class="sin-resultados">Nada en la carta con «${esc(ui.busca)}».</p>`}</main>
-  <div class="envio ${tot ? '' : 'es-vacio'}" data-k="envio"><button class="envio__boton" type="button" data-a="enviar" ${tot ? '' : 'disabled'}><span class="envio__accion">${ico('flecha')}Enviar a cocina</span><span class="envio__cuenta num">${tot ? plural(tot, 'producto', 'productos') : 'Elija un producto'}</span>${tot ? `<span class="envio__total num" data-k="t${b.total()}">${clp(b.total())}</span>` : ''}</button></div>`);
+  <div class="envio ${tot ? '' : 'es-vacio'}" data-k="envio">${tot ? `<button class="envio__ver" type="button" data-k="ver" data-a="revisar" aria-label="Revisar el pedido, ${plural(tot, 'producto', 'productos')}">${ico('carta')}<span>Revisar</span><b class="envio__n num" data-k="n${tot}">${tot}</b></button>` : ''}<button class="envio__boton" type="button" data-k="env" data-a="enviar" ${tot ? '' : 'disabled'}><span class="envio__accion">${tot ? '' : ico('flecha')}Enviar a cocina</span><span class="envio__cuenta num">${tot ? plural(tot, 'producto', 'productos') : 'Elija un producto'}</span>${tot ? `<span class="envio__total num" data-k="t${b.total()}">${clp(b.total())}</span>` : ''}</button></div>`);
 }
 
 const itemLinea = i => `<b class="num">${i.cant}</b> ${conVar(i)}${i.nota ? ` <span class="nota">${esc(i.nota)}</span>` : ''}`;
@@ -84,7 +84,7 @@ function vCuenta(n) {
   <p class="suma__fila suma__fila--total"><span>Total</span><span class="num">${clp(k.total)}</span></p></div>
   ${c.pagadas ? '' : `<section class="bloque"><h2 class="bloque__titulo">Dividir entre ${q.n > 1 ? `<span class="num">${q.n} partes de ${clp(k.partes.at(-1))}</span>` : ''}</h2>${segmento([1, 2, 3, 4].map(v => ({ v, html: `<span class="num">${v}</span>` })), q.n, 'dividir', 'Dividir la cuenta')}</section>`}
   <section class="bloque" aria-label="Pagos">${htmlPartes(q, k)}</section><button class="btn btn--texto" type="button" data-a="precuenta" data-c="${c.id}">${ico('impresora', 'ico--s')}Imprimir precuenta</button></main>
-  ${pie(`<p class="pie-fijo__dato"><span>${k.pagado ? `Pagado ${clp(k.pagado)} de ${clp(k.total)}` : k.n > 1 ? `Parte ${k.parte} de ${k.n}` : 'Total de la mesa'}</span><span>Falta <strong class="num">${clp(k.falta)}</strong></span></p><button class="btn btn--principal btn--grande" type="button" data-a="cobrar" ${k.queda > 0 ? 'disabled' : ''}>${k.queda > 0 ? `Faltan ${clp(k.queda)} de esta parte` : `Cobrar${k.n > 1 ? ' parte ' + k.parte : ''} <span class="num">${clp(k.esta)}</span>`}</button>`, 'pie-fijo--columna')}`);
+  ${pie(`<p class="pie-fijo__dato"><span>${k.pagado ? `Pagado ${clp(k.pagado)}` : k.n > 1 ? `Parte ${k.parte} de ${k.n}` : 'Total de la mesa'}</span><span>Falta <strong class="num">${clp(k.falta)}</strong></span></p><button class="btn btn--principal btn--grande" type="button" data-a="cobrar" ${k.queda > 0 ? 'disabled' : ''}>${k.queda > 0 ? `Faltan ${clp(k.queda)} de esta parte` : `Cobrar${k.n > 1 ? ' parte ' + k.parte : ''} <span class="num">${clp(k.esta)}</span>`}</button>`, 'pie-fijo--columna')}`);
 }
 function vPagada(id) {
   const s = T.s, c = s.cuentas[id]; if (!c) return vMesas(); const t = totales(s, c), porMedio = {};
@@ -100,10 +100,13 @@ function vAprobar(n) {
   ${pie(`<button class="btn btn--principal btn--grande" type="button" data-a="aprobar" data-p="${p.id}">${ico('check')}Aprobar y enviar a cocina</button><button class="btn btn--texto btn--peligro" type="button" data-a="rechazar" data-p="${p.id}">${ico('x', 'ico--s')}Rechazar el pedido</button>`, 'pie-fijo--columna')}`);
 }
 
+// Antes de mandar, el garzón lee el pedido de vuelta al cliente: todo junto, con notas y cantidades.
+const hojaRevisar = () => { const b = B(), n = b.cuantos(); return hoja('Mesa ' + mesa(), 'Léale el pedido al cliente antes de enviarlo.', `${listaPedido(b.items)}<footer class="hoja__pie"><button class="btn btn--principal btn--grande" type="button" data-a="enviar" ${n ? '' : 'disabled'}>Enviar a cocina <span class="num">${clp(b.total())}</span></button></footer>`); };
+
 function vista() {
   const [a, n, v, id] = ruta(), ok = a === 'm' && T.s.mesas[n];
   const html = !ok ? vMesas() : v === 'pedido' ? vPedido(+n) : v === 'enviado' ? vEnviado(+n, id) : v === 'cuenta' ? vCuenta(+n) : v === 'pagada' ? vPagada(id) : v === 'aprobar' ? vAprobar(+n) : vMesa(+n);
-  return `${html}<div class="velo ${H.abierta ? 'es-abierta' : ''}" data-k="velo" data-a="cerrarHoja"></div>${H.id === 'producto' ? hojaProducto(H.d) : ''}`;
+  return `${html}<div class="velo ${H.abierta ? 'es-abierta' : ''}" data-k="velo" data-a="cerrarHoja"></div>${H.id === 'producto' ? hojaProducto(H.d) : H.id === 'revisar' ? hojaRevisar() : ''}`;
 }
 
 document.body.className = 'esquema-claro';
@@ -118,10 +121,11 @@ arrancar('garzon', {
       const b = B(), fuera = b.sinAgotados(); if (fuera.length || !b.items.length) return repintar();
       const o = T.emitir('pedido', { canal: 'mesa', mesa: mesa(), por: YO, items: b.paraEnviar() }); b.vaciar(); ui.busca = ''; ui.cat = L.carta[0].id; sonar.enviar(); vibrar(40); ir(`m/${mesa()}/enviado/${o.id}`);
     },
+    revisar() { abrirHoja('revisar'); },
     precuenta({ c }) { imprimirPapel(precuenta(T.s.cuentas[c])); },
     voy({ key }) { sonar.listo(); const a = T.s.avisos[key]; T.emitir('voy', { key, aviso: a.id, por: YO }); },
     atendido({ key }) { sonar.listo(); T.emitir('avisoListo', { key, aviso: T.s.avisos[key].id }); },
-    entregar({ p, e }) { sonar.listo(); T.emitir('estacion', { pedido: p, est: e, a: 'entregada' }); },
+    entregar({ p, e }) { sonar.listo(); T.emitir('estacion', { pedido: p, est: e, a: 'entregada' }); ofrecerDeshacer(`Mesa ${T.s.pedidos[p].mesa}: llevado`, () => T.emitir('estacion', { pedido: p, est: e, a: 'lista', atras: true })); },
     pedirQuitar({ q }) { ui.quitar = ui.quitar === q ? null : q; repintar(); }, noQuitar() { ui.quitar = null; repintar(); },
     quitar({ p, l }) { sonar.quitar(); ui.quitar = null; T.emitir('quitar', { pedido: p, lid: l, por: YO }); if (!T.s.mesas[mesa()].cuenta) ir(''); },
     aprobar({ p }) { T.emitir('aprobar', { pedido: p, por: YO }); sonar.enviar(); ir(`m/${mesa()}/enviado/${p}`); },

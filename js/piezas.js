@@ -79,7 +79,7 @@ export const portada = (p, s, cuando, pie = '') => { const x = producto(p.pid); 
 // ---------- Hojas que suben desde abajo ----------
 export const H = { id: null, abierta: false, d: {} };
 let cierre, volverFoco;
-export function abrirHoja(id, d = {}) { clearTimeout(cierre); volverFoco ||= document.activeElement; H.id = id; H.d = d; H.abierta = false; repintar(); void document.body.offsetWidth; H.abierta = true; if (!['cambiado', 'avisado'].includes(id)) sonar.abrir(); repintar(); $('.hoja.es-abierta')?.focus({ preventScroll: true }); }
+export function abrirHoja(id, d = {}) { clearTimeout(cierre); volverFoco ||= document.activeElement; H.id = id; H.d = d; H.abierta = false; repintar(); void document.body.offsetWidth; H.abierta = true; if (!['cambiado', 'avisado'].includes(id) && !d.callada) sonar.abrir(); repintar(); $('.hoja.es-abierta')?.focus({ preventScroll: true }); }
 export function cerrarHoja(sonido = true) { if (!H.abierta) return; if (sonido !== false) sonar.cerrar(); H.abierta = false; repintar(); clearTimeout(cierre); cierre = setTimeout(() => { H.id = null; H.d = {}; repintar(); }, 430); if (volverFoco?.isConnected) volverFoco.focus({ preventScroll: true }); volverFoco = null; }
 export const hoja = (titulo, sub, cuerpo, lado = `<button class="glifo glifo--suave" type="button" data-a="cerrarHoja" aria-label="Cerrar">${ico('x')}</button>`, arriba = '') =>
   `<section class="hoja ${H.abierta ? 'es-abierta' : ''}" data-k="hoja-${H.id}" role="dialog" aria-modal="true" aria-label="${esc(titulo || 'Detalle')}" tabindex="-1"><div class="hoja__asa"></div>${arriba}${titulo ? `<header class="hoja__cab"><div><h2 class="hoja__titulo">${titulo}</h2><p class="hoja__sub">${sub || ''}</p></div>${lado}</header>` : ''}${cuerpo}</section>`;
@@ -109,24 +109,48 @@ export function borrador(clave) {
     paraEnviar: () => b.items.map(i => ({ ...i, precio: precioDeHoy(i.pid, i.var) })) };
   return b;
 }
+// El pedido completo antes de enviarlo: el mismo para el garzón, el cliente y la web.
+export const listaPedido = items => `<ul class="lista grupo grupo--hundido">${items.map(i => { const p = producto(i.pid); return `<li class="producto producto--con-foto es-elegido" data-k="${i.lid}"><button class="producto__toque" type="button" data-a="editar" data-l="${i.lid}">${fotoPlato(p, 'producto__foto')}<span class="producto__nombre">${esc(p.nombre)}${i.var ? ', ' + esc(i.var.toLowerCase()) : ''}</span><span class="producto__precio num">${clp(i.cant * precioDeHoy(i.pid, i.var))}</span></button><div class="producto__pie"><button class="nota-boton" type="button" data-a="editar" data-l="${i.lid}">${ico('lapiz', 'ico--s')}${i.nota ? `<span class="nota">${esc(i.nota)}</span>` : 'Agregar nota'}</button>${cantidad(i.cant, `data-l="${i.lid}"`)}</div></li>`; }).join('')}</ul>`;
+
+// ---------- Deshacer: cinco segundos para arrepentirse de un toque ----------
+let arrepentir = null, relojDes;
+export function ofrecerDeshacer(texto, volver) { arrepentir = { id: Date.now(), texto, volver }; clearTimeout(relojDes); relojDes = setTimeout(() => { arrepentir = null; repintar(); }, 5000); repintar(); }
+const olvidar = () => { arrepentir = null; clearTimeout(relojDes); };
+function deshacer() { const a = arrepentir; olvidar(); if (a) { sonar.quitar(); a.volver(); } repintar(); }
+const brindis = () => (arrepentir ? `<div class="brindis" data-k="brindis${arrepentir.id}" role="status"><span>${esc(arrepentir.texto)}</span><button type="button" data-a="deshacer">Deshacer</button></div>` : '');
+
+// Al agregar, una burbuja viaja desde el botón hasta la barra del pedido y deja otras chicas atrás.
+export function burbujas(boton) {
+  if (!boton?.getBoundingClientRect || quieto.matches) return;
+  const c = boton.getBoundingClientRect(), x = c.left + c.width / 2, y = c.top + c.height / 2, capa = document.createElement('div'); capa.className = 'burbujas'; capa.setAttribute('aria-hidden', 'true'); document.documentElement.append(capa);
+  const una = (clase, t, cuadros, op) => { const i = document.createElement('i'); i.className = clase; i.style.cssText = `left:${x}px;top:${y}px;width:${t}px;height:${t}px;margin:${-t / 2}px`; capa.append(i); i.animate(cuadros, { fill: 'both', ...op }); };
+  for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.42 + (Math.random() - 0.5) * 0.3, d = 30 + Math.random() * 34, dx = Math.cos(a) * d, dy = Math.sin(a) * d; una('', 7 + Math.random() * 10, [{ transform: 'scale(.2)', opacity: 0 }, { transform: `translate(${dx * 0.6}px,${dy * 0.6}px) scale(1)`, opacity: 1, offset: 0.35 }, { transform: `translate(${dx}px,${dy - 12}px) scale(1.1)`, opacity: 0.9, offset: 0.8 }, { transform: `translate(${dx}px,${dy - 14}px) scale(1.7)`, opacity: 0 }], { duration: 480 + Math.random() * 220, delay: i * 14, easing: 'cubic-bezier(.2,.8,.4,1)' }); }
+  const m = $('.envio, .muelle__pedido, .wbarra__pedido')?.getBoundingClientRect();
+  if (m?.width && !boton.closest('.hoja')) { const dx = m.left + m.width * 0.72 - x, dy = m.top + m.height / 2 - y; una('es-viajera', 20, [{ transform: 'scale(.4)', opacity: 1 }, { transform: `translate(${dx * 0.35 - 18}px,${Math.min(dy * 0.15, 0) - 34}px) scale(1.15)`, opacity: 1, offset: 0.35, easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: `translate(${dx}px,${dy}px) scale(.5)`, opacity: 0.2 }], { duration: 460, easing: 'cubic-bezier(.2,.7,.4,1)' }); }
+  setTimeout(() => capa.remove(), 900);
+}
 export const abrirProducto = (pid, linea) => {
   const p = producto(pid), rap = L.notasRapidas[p.cat] || [], partes = linea?.nota ? linea.nota.split(', ') : [];
   abrirHoja('producto', { pid, var: linea?.var ?? Object.keys(p.precios).at(-1), cant: linea?.cant || 1, notas: partes.filter(n => rap.includes(n)), otra: partes.filter(n => !rap.includes(n)).join(', '), lid: linea?.lid });
 };
 // Acciones comunes de pedido. b() devuelve el borrador en uso.
 export const accionesPedido = b => ({
-  agregar({ p }) { const vs = Object.keys(producto(p).precios); if (vs.length > 1) return abrirProducto(p); sonar.agregar(); b().agregar({ pid: p }); repintar(); },
+  agregar({ p }, boton) { const vs = Object.keys(producto(p).precios); if (vs.length > 1) return abrirProducto(p); sonar.agregar(); burbujas(boton); b().agregar({ pid: p }); repintar(); },
   ver({ p }) { abrirProducto(p); },
-  editar({ l }) { const i = b().items.find(x => x.lid === l); if (i) abrirProducto(i.pid, i); },
-  mas({ l, hoja: h }) { if (h) { H.d.cant = Math.min(30, H.d.cant + 1); sonar.agregar(); } else { sonar.agregar(); b().items.find(i => i.lid === l).cant++; b().guardar(); } repintar(); },
-  menos({ l, hoja: h }) { if (h) { H.d.cant = Math.max(1, H.d.cant - 1); sonar.quitar(); } else { sonar.quitar(); b().items.find(i => i.lid === l).cant--; b().guardar(); } repintar(); },
+  editar({ l }) { const i = b().items.find(x => x.lid === l); if (!i) return; const vuelve = H.abierta ? H.id : null; abrirProducto(i.pid, i); H.d.vuelve = vuelve; },
+  mas({ l, hoja: h }, boton) { burbujas(boton); if (h) { H.d.cant = Math.min(30, H.d.cant + 1); sonar.agregar(); } else { sonar.agregar(); b().items.find(i => i.lid === l).cant++; b().guardar(); } repintar(); },
+  menos({ l, hoja: h }) { if (h) { H.d.cant = Math.max(1, H.d.cant - 1); sonar.quitar(); } else {
+    const B = b(), i = B.items.find(x => x.lid === l), donde = B.items.indexOf(i); sonar.quitar(); i.cant--; B.guardar();
+    if (!i.cant) { if (!B.items.length && ['pedido', 'revisar'].includes(H.id)) cerrarHoja(false); ofrecerDeshacer(`Quitó ${producto(i.pid).nombre}`, () => { i.cant = 1; B.items.splice(donde, 0, i); B.guardar(); }); }
+  } repintar(); },
   hojaVar({ v }) { sonar.toque(); H.d.var = v; repintar(); },
   hojaNota({ n }) { sonar.toque(); const x = H.d.notas; x.includes(n) ? x.splice(x.indexOf(n), 1) : x.push(n); repintar(); },
   hojaOtra(v) { H.d.otra = v; },
   hojaLista() {
     const d = H.d, nota = [...d.notas, d.otra.trim()].filter(Boolean).join(', '), B = b();
-    if (d.lid) B.items = B.items.filter(i => i.lid !== d.lid);
-    B.agregar({ pid: d.pid, var: d.var, cant: d.cant, nota }); sonar.agregar(); cerrarHoja(false);
+    const donde = B.items.findIndex(i => i.lid === d.lid); if (d.lid) B.items = B.items.filter(i => i.lid !== d.lid);
+    const largo = B.items.length; B.agregar({ pid: d.pid, var: d.var, cant: d.cant, nota });
+    if (donde >= 0 && B.items.length > largo) { B.items.splice(donde, 0, B.items.pop()); B.guardar(); } /* al editar, queda en su lugar */ sonar.agregar(); d.vuelve ? abrirHoja(d.vuelve) : cerrarHoja(false);
   },
   cerrarHoja,
 });
@@ -229,8 +253,18 @@ function subir() {
   }
   if (!cuadro && [...cifras.values()].some(c => !c.fin)) cuadro = requestAnimationFrame(tic);
 }
+// Las hojas se cierran deslizando hacia abajo, como en el iPhone. La posición vive en <html> para que repintar no la corte a mitad del gesto.
+let g = null; const raiz = document.documentElement;
+addEventListener('touchstart', e => { const h = e.touches.length === 1 && e.target.closest?.('.hoja.es-abierta'); g = h && !e.target.closest('input, textarea, select') ? { h, x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0, v: 0, t: e.timeStamp } : null; }, { passive: true });
+addEventListener('touchmove', e => {
+  if (!g) return; const p = e.touches[0], dy = p.clientY - g.y, dx = p.clientX - g.x;
+  if (!g.va) { if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return; if (dy < Math.abs(dx) || g.h.scrollTop > 0) { g = null; return; } g.va = true; g.y0 = p.clientY; raiz.classList.add('arrastra-hoja'); }
+  if (e.cancelable) e.preventDefault(); const d = Math.max(0, p.clientY - g.y0); g.v = (d - g.d) / Math.max(1, e.timeStamp - g.t); g.d = d; g.t = e.timeStamp; raiz.style.setProperty('--arrastre', d + 'px'); raiz.style.setProperty('--velo-queda', Math.max(0, 1 - d / g.h.offsetHeight));
+}, { passive: false });
+const soltar = e => { if (!g?.va) { g = null; return; } const { d, v, h } = g; g = null; void h.offsetHeight; raiz.classList.remove('arrastra-hoja'); if (e.type === 'touchend' && (v > 0.45 || d > h.offsetHeight * 0.35)) cerrarHoja(); };
+addEventListener('touchend', soltar); addEventListener('touchcancel', soltar);
 const alDesplazar = () => document.documentElement.toggleAttribute('data-desplazado', scrollY > 30);
-export function repintar() { if (!T || !vistaActual) return; pintar(document.body, `<svg class="iconos" aria-hidden="true" data-k="iconos" data-ajeno></svg>${salto(T.L.pantallaActual)}${vistaActual()}`); const i = $('.iconos'); if (!i.childElementCount) i.innerHTML = ICONOS; document.documentElement.classList.toggle('con-hoja', H.abierta); subir(); }
+export function repintar() { if (!T || !vistaActual) return; pintar(document.body, `<svg class="iconos" aria-hidden="true" data-k="iconos" data-ajeno></svg>${salto(T.L.pantallaActual)}${vistaActual()}${brindis()}`); const i = $('.iconos'); if (!i.childElementCount) i.innerHTML = ICONOS; document.documentElement.classList.toggle('con-hoja', H.abierta); subir(); }
 export const pronto = () => { if (repintarYa) return; repintarYa = true; requestAnimationFrame(() => { repintarYa = false; repintar(); }); };
 export function arrancar(pantalla, { vista, hechos = {}, alCambiar, cada = 0 }) {
   L.pantallaActual = pantalla;
@@ -239,9 +273,9 @@ export function arrancar(pantalla, { vista, hechos = {}, alCambiar, cada = 0 }) 
   vistaActual = vista;
   T.suscribir((s, q) => {
     for (const o of q.nuevos || []) if (o.k === 'precio' && s.cambios[o.pid + '|' + (o.var || '')]?.id === o.id && (!q.remoto || Date.now() - o.ms < 30000)) { recientes.set(o.id, Date.now()); if (q.remoto) sonar.precio(); setTimeout(pronto, 8100); }
-    alCambiar?.(s, q); pronto();
+    if (q.reinicio) olvidar(); alCambiar?.(s, q); pronto();
   });
-  acciones({ cerrarHoja, escapar: cerrarHoja, modo: cambiarModo, silencio, ...hechos });
+  acciones({ cerrarHoja, deshacer, escapar: cerrarHoja, modo: cambiarModo, silencio, ...hechos });
   addEventListener('scroll', alDesplazar, { passive: true }); alDesplazar();
   addEventListener('hashchange', () => { H.id = null; H.abierta = false; repintar(); scrollTo(0, 0); });
   repintar(); if (cada) setInterval(() => { if (!document.hidden) repintar(); }, cada);

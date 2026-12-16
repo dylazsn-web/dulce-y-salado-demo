@@ -1,4 +1,4 @@
-import { H, L, T, abrirHoja, arrancar, botonModo, buscador, cerrarHoja, esc, hoja, ico, imprimir, mmss, nombreCompleto, origen, otrasEstaciones, plural, repintar, sello } from './piezas.js';
+import { H, L, T, abrirHoja, arrancar, botonModo, buscador, cerrarHoja, esc, hoja, ico, imprimir, mmss, nombreCompleto, ofrecerDeshacer, origen, otrasEstaciones, plural, repintar, sello } from './piezas.js';
 import { comandas, minutos } from './nucleo.js';
 import { audio, hora, noApagar, sinTildes, sonar, vibrar } from './base.js';
 
@@ -38,7 +38,7 @@ arrancar('cocina', {
     busca(v) { ui.busca = v; repintar(); },
     agotado(v, i) { sonar.interruptor(i.checked); T.emitir('agotado', { pid: i.dataset.p, si: !i.checked }); },
     est({ v }) { ui.est = v; repintar(); },
-    paso({ p, e, v }) { v === 'lista' ? sonar.listo() : sonar.toque(); T.emitir('estacion', { pedido: p, est: e, a: v }); },
+    paso({ p, e, v }) { const x = T.s.pedidos[p], era = x.est[e].a, q = x.mesa ? 'Mesa ' + x.mesa : x.nombre || 'Mostrador'; v === 'lista' ? sonar.listo() : sonar.toque(); T.emitir('estacion', { pedido: p, est: e, a: v }); ofrecerDeshacer(`${q}: ${{ preparando: 'preparando', lista: 'lista', entregada: 'entregada' }[v]}`, () => T.emitir('estacion', { pedido: p, est: e, a: era, atras: true })); },
     imprimir({ p, e }) { imprimir(T.s.pedidos[p], e); },
   },
   alCambiar(s, q) {
