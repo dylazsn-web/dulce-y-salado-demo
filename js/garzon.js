@@ -3,7 +3,7 @@ import { vistaMesa, avisosActivos, avisoAtrasado, textoAviso, porAprobar, itemsD
 import { $, sonar, vibrar, destello, hora, sinTildes } from './base.js';
 
 const YO = L.garzones[(+new URLSearchParams(location.search).get('g') || 1) - 1] || L.garzones[0];
-const ui = { cat: L.carta[0].id, busca: '', quitar: null, cobro: null }, borradores = {};
+const ui = { cat: L.carta[0].id, busca: '', quitar: null, cobro: null, vistos: new Set() }, borradores = {};
 const B = () => (borradores[mesa()] ||= borrador('demo:garzon:' + mesa()));
 const ruta = () => location.hash.slice(1).split('/'), mesa = () => +ruta()[1], ir = r => { location.hash = r; };
 const may = t => t[0].toUpperCase() + t.slice(1);
@@ -16,6 +16,8 @@ function avisos(s, ahora) {
     const b = !a.tomado ? `<button class="btn btn--principal" type="button" data-a="voy" data-k="${a.key}" data-key="${a.key}">Voy</button>` : a.tipo === 'cuenta' && s.mesas[a.mesa].cuenta ? `<a class="btn btn--suave" data-k="c${a.key}" href="#m/${a.mesa}/cuenta">Cobrar</a>` : `<button class="btn btn--suave" type="button" data-k="l${a.key}" data-a="atendido" data-key="${a.key}">Listo</button>`;
     return `<article class="aviso ${rojo ? 'es-urgente' : ''} ${a.tomado ? 'es-tomado' : ''}" data-k="a${a.id}"><span class="aviso__ico">${ico(a.tomado ? 'check' : i)}</span><div><h2 class="aviso__mesa">Mesa ${a.mesa}<span class="aviso__hace num">${a.tomado ? esc(a.por) + ' va' : ahora - a.ms < 10000 ? 'recién' : 'hace ' + mmss(ahora - a.ms)}</span></h2><p class="aviso__motivo">${esc(may(textoAviso(L, a)))}</p></div>${b}</article>`;
   });
+  // Pedidos del QR que ya entraron a cocina: el garzón se entera, pero nadie lo espera.
+  as.push(...Object.values(s.pedidos).filter(p => p.directo && !ui.vistos.has(p.id) && ahora - p.ms < 6e5 && p.cuenta && !s.cuentas[p.cuenta].cerrada).map(p => `<article class="aviso es-tomado" data-k="q${p.id}"><span class="aviso__ico">${ico('qr')}</span><div><h2 class="aviso__mesa">Mesa ${p.mesa}<span class="aviso__hace">pidió por QR</span></h2><p class="aviso__motivo">Ya está en cocina</p></div><a class="btn btn--suave" href="#m/${p.mesa}" data-a="vistoQR" data-p="${p.id}">Ver</a></article>`));
   const listos = Object.keys(s.mesas).flatMap(n => vistaMesa(s, +n, ahora).listos.map(l => ({ ...l, n })));
   as.push(...listos.map(l => `<article class="aviso es-listo" data-k="l${l.pedido}${l.est}"><span class="aviso__ico">${ico('plato')}</span><div><h2 class="aviso__mesa">Mesa ${l.n}<span class="aviso__hace">${esc(nombreEstacion(l.est))}</span></h2><p class="aviso__motivo">Listo para llevar a la mesa</p></div><button class="btn btn--principal" type="button" data-a="entregar" data-p="${l.pedido}" data-e="${l.est}">Llevado</button></article>`));
   return as.length ? `<section class="avisos" data-k="avisos" aria-label="Avisos activos" aria-live="polite">${as.join('')}</section>` : '';
@@ -121,6 +123,7 @@ arrancar('garzon', {
       const b = B(), fuera = b.sinAgotados(); if (fuera.length || !b.items.length) return repintar();
       const o = T.emitir('pedido', { canal: 'mesa', mesa: mesa(), por: YO, items: b.paraEnviar() }); b.vaciar(); ui.busca = ''; ui.cat = L.carta[0].id; sonar.enviar(); vibrar(40); ir(`m/${mesa()}/enviado/${o.id}`);
     },
+    vistoQR({ p }) { ui.vistos.add(p); },
     revisar() { abrirHoja('revisar'); },
     precuenta({ c }) { imprimirPapel(precuenta(T.s.cuentas[c])); },
     voy({ key }) { sonar.listo(); const a = T.s.avisos[key]; T.emitir('voy', { key, aviso: a.id, por: YO }); },
@@ -137,7 +140,7 @@ arrancar('garzon', {
     if (!q.remoto || Date.now() - q.nuevos?.at(-1)?.ms > 60000) return;
     for (const o of q.nuevos) {
       if (o.k === 'aviso' && s.avisos[o.mesa + '|' + o.tipo]?.id === o.id) { sonar.llamado(); vibrar([200, 100, 200, 100, 300]); destello(); }
-      if (o.k === 'pedido' && o.canal === 'qr') { sonar.llamado(); vibrar([150, 80, 150]); destello(); }
+      if (o.k === 'pedido' && o.canal === 'qr') { if (s.pedidos[o.id]?.directo) { sonar.listo(); vibrar(120); } else { sonar.llamado(); vibrar([150, 80, 150]); destello(); } }
       if (o.k === 'estacion' && o.a === 'lista' && s.pedidos[o.pedido]?.mesa) { sonar.listo(); vibrar([100, 60, 100]); }
     }
   },

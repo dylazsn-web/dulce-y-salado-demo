@@ -1,1 +1,1 @@
-export const VERSION = 'mxqmchtw';
+export const VERSION = 'mxqmwaji';

@@ -16,7 +16,7 @@ export function indice(L) {
 export function estadoInicial(L, base) {
   const s = {
     precios: {}, agotados: {}, promo: { ...L.promo }, mesas: {}, cuentas: {}, pedidos: {}, avisos: {},
-    cierre: null, cambios: {}, nPedido: 0, gastos: [], base,
+    cierre: null, cambios: {}, nPedido: 0, gastos: [], base, qrDirecto: L.qrDirecto !== false,
   };
   for (let i = 1; i <= L.mesas; i++) s.mesas[i] = { n: i, cuenta: null, vuelta: 0 };
   L.inicio.forEach((m, k) => {
@@ -68,11 +68,13 @@ const hechos = {
     const p = {
       id: o.id, n: ++s.nPedido, ms: o.ms, canal: o.canal, mesa: deMesa ? o.mesa : null, por: o.por || '',
       nombre: String(o.nombre || '').slice(0, 40), hora: o.hora || '', tel: String(o.tel || '').slice(0, 20), nota: String(o.nota || '').slice(0, 120),
-      estado: o.canal === 'qr' ? 'por-aprobar' : 'en-cocina', items, est: {}, cuenta: null, agregado: false,
+      estado: o.canal === 'qr' && !s.qrDirecto ? 'por-aprobar' : 'en-cocina', directo: o.canal === 'qr' && s.qrDirecto, items, est: {}, cuenta: null, agregado: false,
     };
     s.pedidos[o.id] = p;
     if (p.estado === 'en-cocina') aCocina(s, p, o.ms);
   },
+  // Cambia solo los pedidos que vienen: los que ya esperaban siguen esperando.
+  ajuste(s, L, o) { if (typeof o.qrDirecto === 'boolean') s.qrDirecto = o.qrDirecto; },
   aprobar(s, L, o) {
     const p = s.pedidos[o.pedido];
     if (!p || p.estado !== 'por-aprobar') return;

@@ -41,6 +41,7 @@ export default {
     { id: 'transferencia', nombre: 'Transferencia' },
   ],
   propina: 10,
+  qrDirecto: true, // el pedido del QR va directo a cocina; el dueño puede pedir que el garzón lo apruebe antes
   acompana: 'cafeteria', // lo que conviene ofrecer con cada pedido
   fondoCaja: 50000, // ejemplo
   gastosRapidos: ['Pan', 'Verduras', 'Gas', 'Aseo', 'Transporte'],

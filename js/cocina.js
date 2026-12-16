@@ -42,7 +42,7 @@ arrancar('cocina', {
     imprimir({ p, e }) { imprimir(T.s.pedidos[p], e); },
   },
   alCambiar(s, q) {
-    const ids = (q.nuevos || []).filter(o => (o.k === 'pedido' && o.canal !== 'qr') || o.k === 'aprobar').map(o => o.pedido || o.id).filter(id => s.pedidos[id]?.cuenta && Date.now() - s.pedidos[id].enviadoMs < 60000);
+    const ids = (q.nuevos || []).filter(o => o.k === 'pedido' || o.k === 'aprobar').map(o => o.pedido || o.id).filter(id => s.pedidos[id]?.cuenta && Date.now() - s.pedidos[id].enviadoMs < 60000);
     const cambios = (q.nuevos || []).filter(o => o.k === 'editar' && Date.now() - o.ms < 60000 && s.pedidos[o.pedido]?.items.some(i => i.lid === o.lid && i.editadoMs === o.ms)).map(o => o.pedido);
     if (cambios.length) { cambios.forEach(id => recien.set(id, Date.now())); sonar.comanda(); vibrar([120, 60, 120]); }
     if (!ids.length) return;
