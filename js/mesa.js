@@ -70,6 +70,7 @@ arrancar('mesa', {
   },
   alCambiar(s, q) {
     if (q.reinicio) { b = null; H.id = null; H.abierta = false; if (location.hash) location.hash = ''; }
+    if (H.id === 'avisado' && H.abierta && !aviso()) cerrarHoja(false); // ya lo atendieron o la mesa pagó
     if (!q.remoto) return; const fresco = o => Date.now() - o.ms < 60000;
     for (const o of q.nuevos || []) {
       if (o.k === 'voy' && s.avisos[o.key]?.mesa === N && fresco(o)) { sonar.listo(); vibrar(200); destello(); abrirHoja('avisado'); }
