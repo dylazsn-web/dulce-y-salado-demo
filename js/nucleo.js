@@ -15,7 +15,7 @@ export function indice(L) {
 
 export function estadoInicial(L, base) {
   const s = {
-    precios: {}, agotados: {}, promo: { ...L.promo }, mesas: {}, cuentas: {}, pedidos: {}, avisos: {},
+    precios: {}, agotados: {}, promo: { ...L.promo }, promoSemana: L.promoSemana ? { ...L.promoSemana } : null, anular: {}, mesas: {}, cuentas: {}, pedidos: {}, avisos: {},
     cierre: null, cambios: {}, nPedido: 0, gastos: [], base, qrDirecto: L.qrDirecto !== false,
   };
   for (let i = 1; i <= L.mesas; i++) s.mesas[i] = { n: i, cuenta: null, vuelta: 0 };
@@ -37,9 +37,11 @@ export function estadoInicial(L, base) {
 
 export const precioBase = (L, pid, v = '') => indice(L).get(pid)?.precios[v];
 export const precioDe = (s, L, pid, v = '') => s.precios[pid + '|' + v] ?? precioBase(L, pid, v);
-export const promoVale = (s, L, pid, v = '') =>
-  !!(s.promo.activa && s.promo.pid === pid && s.promo.var === v && s.promo.precio < precioDe(s, L, pid, v) && !s.agotados[pid]);
-export const precioVenta = (s, L, pid, v = '') => (promoVale(s, L, pid, v) ? s.promo.precio : precioDe(s, L, pid, v));
+// Dos promos: la del día y la de la semana. Vale la que esté activa, rebaje el precio y no esté agotada.
+export const promoVigente = (s, L, p) => !!(p?.activa && !s.agotados[p.pid] && p.precio < precioDe(s, L, p.pid, p.var));
+const promoDe = (s, L, pid, v) => [s.promo, s.promoSemana].find(p => p?.pid === pid && p.var === v && promoVigente(s, L, p));
+export const promoVale = (s, L, pid, v = '') => !!promoDe(s, L, pid, v);
+export const precioVenta = (s, L, pid, v = '') => promoDe(s, L, pid, v)?.precio ?? precioDe(s, L, pid, v);
 
 const entero = n => Number.isFinite(n) && n >= 0 && Math.floor(n) === n;
 
@@ -97,7 +99,8 @@ const hechos = {
     const p = s.pedidos[o.pedido], i = p?.items.find(x => x.lid === o.lid);
     const c = s.cuentas[p?.cuenta];
     if (!i || i.quitado || !c || c.cerrada) return;
-    i.quitado = true; i.quitadoMs = o.ms; i.quitadoPor = o.por || '';
+    i.quitado = true; i.quitadoMs = o.ms; i.quitadoPor = o.por || ''; i.quitadoMotivo = String(o.motivo || '').slice(0, 60);
+    const pide = (s.anular ||= {})[o.pedido + '|' + o.lid]; if (pide && !pide.fin) { pide.fin = o.ms; pide.hecho = true; }
     cerrarSiVacia(s, c, o.ms);
   },
   // Cambiar la preparación de algo ya enviado, mientras la cocina no lo tenga listo.
@@ -107,6 +110,13 @@ const hechos = {
     const nota = String(o.nota || '').slice(0, 200);
     if (nota !== i.nota) { i.nota = nota; i.editadoMs = o.ms; }
   },
+  // Los garzones no anulan: lo piden, y el mostrador decide.
+  pedirAnular(s, L, o) {
+    const p = s.pedidos[o.pedido], i = p?.items.find(x => x.lid === o.lid), k = o.pedido + '|' + o.lid;
+    if (!i || i.quitado || s.cuentas[p.cuenta]?.cerrada || (s.anular[k] && !s.anular[k].fin)) return;
+    s.anular[k] = { key: k, id: o.id, pedido: o.pedido, lid: o.lid, por: o.por || '', ms: o.ms, fin: 0 };
+  },
+  noAnular(s, L, o) { const a = s.anular?.[o.key]; if (a && !a.fin) { a.fin = o.ms; a.hecho = false; a.quien = o.por || ''; } },
   precio(s, L, o) {
     const antes = precioDe(s, L, o.pid, o.var || '');
     if (antes == null || !entero(o.precio) || o.precio > 9999999) return;
@@ -116,7 +126,7 @@ const hechos = {
   agotado(s, L, o) { if (indice(L).has(o.pid)) s.agotados[o.pid] = !!o.si; },
   promo(s, L, o) {
     if (!(precioBase(L, o.pid, o.var || '') > 0) || !entero(o.precio)) return;
-    s.promo = { activa: !!o.activa, pid: o.pid, var: o.var || '', precio: o.precio, titulo: String(o.titulo || '').slice(0, 40), texto: String(o.texto || '').slice(0, 90), ejemplo: false };
+    s[o.cual === 'semana' ? 'promoSemana' : 'promo'] = { activa: !!o.activa, pid: o.pid, var: o.var || '', precio: o.precio, titulo: String(o.titulo || '').slice(0, 40), texto: String(o.texto || '').slice(0, 90), ejemplo: false };
   },
   aviso(s, L, o) {
     if (!s.mesas[o.mesa]) return;
@@ -271,8 +281,8 @@ export function reporte(s, L) {
   const resp = [...L.ejemplo.respuestas, ...(s.respuestas || [])];
   // Minutos que demora cada estación en dejar listo un pedido, y lo que se quitó después de enviado.
   const cocina = L.estaciones.map(e => { const ej = L.ejemplo.cocina?.[e.id] || { n: 0, min: 0 }, v = Object.values(s.pedidos).map(p => p.est[e.id]?.listaMs && (p.est[e.id].listaMs - p.enviadoMs) / 60000).filter(x => x > 0), n = ej.n + v.length; return { id: e.id, nombre: e.nombre, n, min: n ? (ej.n * ej.min + v.reduce((a, b) => a + b, 0)) / n : 0 }; });
-  const quitados = [...(L.ejemplo.quitados || []).map(([pid, v, g, hora]) => ({ nombre: indice(L).get(pid).cocina || indice(L).get(pid).nombre, monto: precioBase(L, pid, v), por: L.garzones[g] || '', hora })),
-    ...Object.values(s.pedidos).flatMap(p => p.items.filter(i => i.quitado).map(i => ({ nombre: i.cocina, monto: i.cant * i.precio, por: i.quitadoPor || '', ms: i.quitadoMs })))];
+  const quitados = [...(L.ejemplo.quitados || []).map(([pid, v, g, hora, motivo]) => ({ motivo: motivo || '', por: 'Mostrador', pidio: L.garzones[g] || '', nombre: indice(L).get(pid).cocina || indice(L).get(pid).nombre, monto: precioBase(L, pid, v), hora })),
+    ...Object.values(s.pedidos).flatMap(p => p.items.filter(i => i.quitado).map(i => ({ nombre: i.cocina, monto: i.cant * i.precio, por: i.quitadoPor || '', ms: i.quitadoMs, motivo: i.quitadoMotivo || '', mesa: p.mesa, pidio: s.anular?.[p.id + '|' + i.lid]?.por || '' })))];
   const cat = L.acompana, sinAcompanar = cat ? todas.filter(c => !c.items.some(i => indice(L).get(i.pid)?.cat === cat)).length : 0;
   return {
     canales, garzones: Object.values(garzones).sort((a, b) => b.total - a.total), cocina, quitados, sinAcompanar,
@@ -298,3 +308,4 @@ export function ahoraMismo(s, L, ahora = Date.now(), atraso = 15) {
   const vs = Object.keys(s.mesas).map(n => vistaMesa(s, +n, ahora)), cs = L.estaciones.flatMap(e => comandas(s, e.id)).filter(c => c.estado !== 'lista' && c.items.some(i => !i.quitado));
   return { mesas: vs.length, ocupadas: vs.filter(v => v.cuenta).length, comandas: cs.length, atrasadas: cs.filter(c => minutos(c.desde, ahora) >= atraso), llamando: avisosActivos(s).filter(a => !a.tomado).length, porAprobar: porAprobar(s).length, porCobrar: Object.values(s.cuentas).filter(c => !c.cerrada).reduce((t, c) => t + totales(s, c).falta, 0) };
 }
+export const anulacionesPendientes = s => Object.values(s.anular || {}).filter(a => !a.fin).sort((a, b) => a.ms - b.ms);

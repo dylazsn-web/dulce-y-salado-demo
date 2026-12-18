@@ -6,6 +6,9 @@ const YO = L.garzones[(+new URLSearchParams(location.search).get('g') || 1) - 1]
 const ui = { cat: L.carta[0].id, busca: '', quitar: null, cobro: null, vistos: new Set() }, borradores = {};
 const B = () => (borradores[mesa()] ||= borrador('demo:garzon:' + mesa()));
 const ruta = () => location.hash.slice(1).split('/'), mesa = () => +ruta()[1], ir = r => { location.hash = r; };
+const pide = i => { const a = T.s.anular?.[i.pedido + '|' + i.lid]; return a && !a.fin; };
+// El garzón de una mesa es quien tomó su primer pedido. Si la mesa pidió por QR sin garzón, el aviso es para todos.
+const garzonDe = (s, n) => { const c = s.cuentas[s.mesas[n]?.cuenta]; return c ? s.pedidos[c.pedidos[0]]?.por || '' : ''; }, esMia = (s, n) => [YO, ''].includes(garzonDe(s, n)) || !L.garzones.includes(garzonDe(s, n));
 const may = t => t[0].toUpperCase() + t.slice(1);
 const pie = (html, clase = '') => `<footer class="pie-fijo ${clase}">${html}</footer>`;
 const pantalla = (k, html) => `<div class="pantalla" data-k="${k}">${html}</div>`;
@@ -19,7 +22,8 @@ function avisos(s, ahora) {
   // Pedidos del QR que ya entraron a cocina: el garzón se entera, pero nadie lo espera.
   as.push(...Object.values(s.pedidos).filter(p => p.directo && !ui.vistos.has(p.id) && ahora - p.ms < 6e5 && p.cuenta && !s.cuentas[p.cuenta].cerrada).map(p => `<article class="aviso es-tomado" data-k="q${p.id}"><span class="aviso__ico">${ico('qr')}</span><div><h2 class="aviso__mesa">Mesa ${p.mesa}<span class="aviso__hace">pidió por QR</span></h2><p class="aviso__motivo">Ya está en cocina</p></div><a class="btn btn--suave" href="#m/${p.mesa}" data-a="vistoQR" data-p="${p.id}">Ver</a></article>`));
   const listos = Object.keys(s.mesas).flatMap(n => vistaMesa(s, +n, ahora).listos.map(l => ({ ...l, n })));
-  as.push(...listos.map(l => `<article class="aviso es-listo" data-k="l${l.pedido}${l.est}"><span class="aviso__ico">${ico('plato')}</span><div><h2 class="aviso__mesa">Mesa ${l.n}<span class="aviso__hace">${esc(nombreEstacion(l.est))}</span></h2><p class="aviso__motivo">Listo para llevar a la mesa</p></div><button class="btn btn--principal" type="button" data-a="entregar" data-p="${l.pedido}" data-e="${l.est}">Llevado</button></article>`));
+  listos.sort((x, y) => esMia(s, y.n) - esMia(s, x.n));
+  as.push(...listos.map(l => `<article class="aviso es-listo" data-k="l${l.pedido}${l.est}"><span class="aviso__ico">${ico('plato')}</span><div><h2 class="aviso__mesa">Mesa ${l.n}<span class="aviso__hace">${esc(nombreEstacion(l.est))}${esMia(s, l.n) ? '' : ' · mesa de ' + esc(garzonDe(s, l.n))}</span></h2><p class="aviso__motivo">Listo para llevar a la mesa</p></div><button class="btn btn--principal" type="button" data-a="entregar" data-p="${l.pedido}" data-e="${l.est}">Llevado</button></article>`));
   return as.length ? `<section class="avisos" data-k="avisos" aria-label="Avisos activos" aria-live="polite">${as.join('')}</section>` : '';
 }
 
@@ -45,9 +49,9 @@ function vMesa(n) {
   ${v.listos.length ? `<section class="avisos">${v.listos.map(l => `<article class="aviso es-listo" data-k="${l.pedido}${l.est}"><span class="aviso__ico">${ico('plato')}</span><div><h2 class="aviso__mesa">${esc(nombreEstacion(l.est))}</h2><p class="aviso__motivo">Listo para llevar a la mesa</p></div><button class="btn btn--principal" type="button" data-a="entregar" data-p="${l.pedido}" data-e="${l.est}">Llevado</button></article>`).join('')}</section>` : ''}
   <main class="pantalla__cuerpo pantalla__cuerpo--con-pie"><ul class="lista grupo">${its.map(i => {
     const k = i.pedido + i.lid, [c, ic, t] = ESTADO[i.estado], ped = s.pedidos[i.pedido], det = [i.var, i.cant > 1 ? clp(i.precio) + ' c/u' : '', ped.agregado ? 'agregado a las ' + hora(i.ms) : ''].filter(Boolean).join(' · ');
-    return `<li class="fila ${i.quitado ? 'es-quitado' : ''}" data-k="${k}"><span class="fila__cant num">${i.cant}</span><div class="fila__cuerpo"><p class="fila__nombre">${esc(i.nombre)}</p>${det ? `<p class="fila__detalle">${esc(det)}</p>` : ''}<p class="fila__meta">${i.nota ? `<span class="nota">${esc(i.nota)}</span>` : ''}${i.quitado ? '<span class="estado">Quitado</span>' : `<span class="estado ${c}">${ico(ic, 'ico--s')}${t}</span>`}</p></div>
-    <div class="fila__lado"><span class="fila__precio num">${clp(i.cant * i.precio)}</span>${!i.quitado && ['nueva', 'preparando'].includes(i.estado) ? `<button class="btn btn--ico btn--tenue" type="button" data-a="editarEnviado" data-p="${i.pedido}" data-l="${i.lid}" aria-label="Cambiar ${esc(i.nombre)}">${ico('lapiz')}</button>` : ''}${i.quitado ? '' : `<button class="btn btn--ico btn--tenue" type="button" data-a="pedirQuitar" data-q="${k}" aria-label="Quitar ${esc(i.nombre)}">${ico('basura')}</button>`}</div>
-    ${ui.quitar === k ? `<div class="fila__confirmar" role="alertdialog" aria-label="Quitar ${esc(i.nombre)}"><p><strong>¿Quitar ${esc(i.nombre)}?</strong>Cocina lo verá tachado.</p><button class="btn btn--suave" type="button" data-a="noQuitar">No</button><button class="btn btn--peligro" type="button" data-a="quitar" data-p="${i.pedido}" data-l="${i.lid}">Quitar</button></div>` : ''}</li>`;
+    return `<li class="fila ${i.quitado ? 'es-quitado' : ''}" data-k="${k}"><span class="fila__cant num">${i.cant}</span><div class="fila__cuerpo"><p class="fila__nombre">${esc(i.nombre)}</p>${det ? `<p class="fila__detalle">${esc(det)}</p>` : ''}<p class="fila__meta">${i.nota ? `<span class="nota">${esc(i.nota)}</span>` : ''}${i.quitado ? '<span class="estado">Anulado</span>' : pide(i) ? `<span class="estado es-cocina">${ico('reloj', 'ico--s')}Anulación pedida al mostrador</span>` : `<span class="estado ${c}">${ico(ic, 'ico--s')}${t}</span>`}</p></div>
+    <div class="fila__lado"><span class="fila__precio num">${clp(i.cant * i.precio)}</span>${!i.quitado && ['nueva', 'preparando'].includes(i.estado) ? `<button class="btn btn--ico btn--tenue" type="button" data-a="editarEnviado" data-p="${i.pedido}" data-l="${i.lid}" aria-label="Cambiar ${esc(i.nombre)}">${ico('lapiz')}</button>` : ''}${i.quitado || pide(i) ? '' : `<button class="btn btn--ico btn--tenue" type="button" data-a="pedirQuitar" data-q="${k}" aria-label="Pedir que anulen ${esc(i.nombre)}">${ico('basura')}</button>`}</div>
+    ${ui.quitar === k ? `<div class="fila__confirmar" role="alertdialog" aria-label="Pedir anular ${esc(i.nombre)}"><p><strong>¿Pedir que anulen ${esc(i.nombre)}?</strong>Lo decide el mostrador y queda registrado.</p><button class="btn btn--suave" type="button" data-a="noQuitar">No</button><button class="btn btn--peligro" type="button" data-a="quitar" data-p="${i.pedido}" data-l="${i.lid}">Pedir</button></div>` : ''}</li>`;
   }).join('')}</ul><div class="suma grupo">${v.pagado ? `<p class="suma__fila"><span>Ya pagado</span><span class="num">${clp(v.pagado)}</span></p>` : ''}<p class="suma__fila suma__fila--total"><span>${v.pagado ? 'Falta' : 'Total'}</span><span class="num">${clp(v.falta)}</span></p></div></main>
   ${pie(`<a class="btn btn--suave btn--grande" href="#m/${n}/pedido">${ico('mas')}Agregar</a><a class="btn btn--principal btn--grande" href="#m/${n}/cuenta">${ico('recibo')}Cuenta</a>`)}`);
 }
@@ -131,7 +135,7 @@ arrancar('garzon', {
     entregar({ p, e }) { sonar.listo(); T.emitir('estacion', { pedido: p, est: e, a: 'entregada' }); ofrecerDeshacer(`Mesa ${T.s.pedidos[p].mesa}: llevado`, () => T.emitir('estacion', { pedido: p, est: e, a: 'lista', atras: true })); },
     editarEnviado({ p, l }) { const i = T.s.pedidos[p].items.find(x => x.lid === l); abrirProducto(i.pid, i); H.d.enviado = { pedido: p, lid: l, nota: i.nota, por: YO }; repintar(); },
     pedirQuitar({ q }) { ui.quitar = ui.quitar === q ? null : q; repintar(); }, noQuitar() { ui.quitar = null; repintar(); },
-    quitar({ p, l }) { sonar.quitar(); ui.quitar = null; T.emitir('quitar', { pedido: p, lid: l, por: YO }); if (!T.s.mesas[mesa()].cuenta) ir(''); },
+    quitar({ p, l }) { sonar.enviar(); ui.quitar = null; T.emitir('pedirAnular', { pedido: p, lid: l, por: YO }); repintar(); },
     aprobar({ p }) { T.emitir('aprobar', { pedido: p, por: YO }); sonar.enviar(); ir(`m/${mesa()}/enviado/${p}`); },
     rechazar({ p }) { sonar.quitar(); T.emitir('rechazar', { pedido: p }); ir(''); },
   },
@@ -141,7 +145,7 @@ arrancar('garzon', {
     for (const o of q.nuevos) {
       if (o.k === 'aviso' && s.avisos[o.mesa + '|' + o.tipo]?.id === o.id) { sonar.llamado(); vibrar([200, 100, 200, 100, 300]); destello(); }
       if (o.k === 'pedido' && o.canal === 'qr') { if (s.pedidos[o.id]?.directo) { sonar.listo(); vibrar(120); } else { sonar.llamado(); vibrar([150, 80, 150]); destello(); } }
-      if (o.k === 'estacion' && o.a === 'lista' && s.pedidos[o.pedido]?.mesa) { sonar.listo(); vibrar([100, 60, 100]); }
+      if (o.k === 'estacion' && o.a === 'lista' && s.pedidos[o.pedido]?.mesa && esMia(s, s.pedidos[o.pedido].mesa)) { sonar.listo(); vibrar([100, 60, 100]); destello(); }
     }
   },
 });

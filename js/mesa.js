@@ -1,5 +1,5 @@
 import { L, T, esc, clp, ico, H, hoja, hojaProducto, listaPedido, opcionesDe, abrirHoja, cerrarHoja, arrancar, repintar, barra, barraMarca, portada, foto, fotoPlato, referencial, rotulo, precio, precioDeHoy, cantidad, borrador, accionesPedido, segmento, opcionesMedio, producto, sello, img, conVar, plural, nombreCompleto } from './piezas.js';
-import { itemsDe, totales, textoAviso, precioDe } from './nucleo.js';
+import { itemsDe, totales, textoAviso, precioDe, promoVigente } from './nucleo.js';
 import { $, $$, sonar, vibrar, destello, hora } from './base.js';
 
 const pedida = +new URLSearchParams(location.search).get('mesa'), N = pedida >= 1 && pedida <= L.mesas ? pedida : 6;
@@ -15,10 +15,10 @@ function plato(p) {
 }
 function vCarta() {
   const s = T.s, p = s.promo, n = B().cuantos(), m = mios(), a = aviso();
-  const x = producto(p.pid), promo = p.activa && !s.agotados[p.pid] && p.precio < precioDe(s, L, p.pid, p.var);
+  const promo = promoVigente(s, L, p), sem = s.promoSemana, semana = promoVigente(s, L, sem) && !(sem.pid === p.pid && sem.var === p.var && promo);
   return `<div class="pantalla" data-k="carta">${barraMarca('Mesa ' + N, `${esc(L.nombre)} · ${esc(L.ciudad)}`)}<p class="titular__lema">${s.qrDirecto ? 'Pida desde aquí, directo a la cocina.' : 'Pida desde aquí. Su garzón lo confirma.'}</p>
   <nav class="carta-indice" aria-label="Categorías de la carta">${L.carta.map(c => `<a href="#" data-a="irCat" data-c="${c.id}" ${ui.activa === c.id ? 'aria-current="true"' : ''}>${foto(c, 'carta-indice__foto')}${esc(c.corto)}</a>`).join('')}</nav>
-  <main class="pantalla__cuerpo pantalla__cuerpo--con-pie">${promo ? `<button class="portada" type="button" data-k="promo" data-a="agregarPromo" aria-label="Agregar la promo">${portada(p, s, `Promo de hoy${p.ejemplo ? ' (ejemplo)' : ''}`, `<span class="portada__mas">${ico('mas', 'ico--s')}Agregar</span>`)}</button>` : ''}
+  <main class="pantalla__cuerpo pantalla__cuerpo--con-pie">${promo ? `<button class="portada" type="button" data-k="promo" data-a="agregarPromo" data-c="dia" aria-label="Agregar la promo de hoy">${portada(p, s, `Promo de hoy${p.ejemplo ? ' (ejemplo)' : ''}`, `<span class="portada__mas">${ico('mas', 'ico--s')}Agregar</span>`)}</button>` : ''}${semana ? `<button class="promo-sem" type="button" data-k="promo-sem" data-a="agregarPromo" data-c="semana" aria-label="Agregar la promo de la semana">${fotoPlato(producto(sem.pid), 'promo-sem__foto')}<span class="promo-sem__textos"><small>Promo de la semana${sem.ejemplo ? ' (ejemplo)' : ''}</small><b>${esc(sem.titulo || nombreCompleto(producto(sem.pid)))}</b><span class="num"><b>${clp(sem.precio)}</b> <s>${clp(precioDe(s, L, sem.pid, sem.var))}</s></span></span><span class="promo-sem__mas">${ico('mas')}</span></button>` : ''}
   ${L.carta.map(c => `<section class="carta-seccion" id="c-${c.id}" data-k="${c.id}" data-cat="${c.id}" aria-label="${esc(c.nombre)}"><header class="carta-seccion__cab">${rotulo(c, '')}</header><div class="grupo"><figure class="carta-seccion__foto">${foto(c)}${referencial}</figure><ul>${c.productos.map(plato).join('')}</ul></div></section>`).join('')}</main>
   <nav class="muelle" aria-label="Acciones">${a?.tomado ? `<button class="muelle__llamar es-en-camino" type="button" data-k="cam" data-a="llamar">${ico('check')}<span>Su garzón<br>va en camino</span></button>` : `<button class="muelle__llamar" type="button" data-k="lla" data-a="llamar">${ico('campana')}<span>${a ? 'Garzón<br>avisado' : 'Llamar<br>al garzón'}</span></button>`}
   ${n ? `<button class="muelle__pedido" type="button" data-k="ped" data-a="verPedido"><span>Ver mi pedido<small class="num">${plural(n, 'producto', 'productos')}</small></span><span class="num" data-k="t${B().total()}">${clp(B().total())}</span></button>` : m.length ? `<a class="muelle__pedido" data-k="seg" href="#pedido"><span>Ver cómo va<small>${esc(paso(m.at(-1))[1])}</small></span>${ico('chev-der')}</a>` : `<button class="muelle__pedido" type="button" data-k="vac" disabled><span>Su pedido<small>Toque + para agregar</small></span></button>`}</nav></div>`;
@@ -58,7 +58,7 @@ arrancar('mesa', {
   vista,
   hechos: {
     ...accionesPedido(B),
-    agregarPromo() { const p = T.s.promo; B().agregar({ pid: p.pid, var: p.var }); sonar.agregar(); repintar(); },
+    agregarPromo({ c }) { const p = c === 'semana' ? T.s.promoSemana : T.s.promo; B().agregar({ pid: p.pid, var: p.var }); sonar.agregar(); repintar(); },
     irCat({ c }, _, e) { e.preventDefault(); $('#c-' + c).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
     verPedido() { abrirHoja('pedido'); },
     enviar() { if (B().sinAgotados().length || !B().items.length) return repintar(); T.emitir('pedido', { canal: 'qr', mesa: N, items: B().paraEnviar() }); B().vaciar(); sonar.enviar(); location.hash = 'pedido'; },
