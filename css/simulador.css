@@ -16,7 +16,7 @@
 [data-modo="oscuro"] .sim-plano { background: radial-gradient(120% 90% at 50% 30%, #2b2722, #141210); }
 .s3-mundo { --gx: 52deg; --gz: -28deg; position: absolute; left: 50%; top: 50%; width: 600px; height: 800px; margin: -400px 0 0 -300px; transform-style: preserve-3d; transform: translateX(-3%) scale(min(calc(100cqw / 900px), calc(100cqh / 760px))) translateY(-3%) rotateX(var(--gx)) rotateZ(var(--gz)); font-size: 15px; }
 .s3-mundo * { transform-style: preserve-3d; }
-.s3-piso { position: absolute; inset: 0; border-radius: 4px; background-color: #d9c9ae; background-image: linear-gradient(#0000000d 1px, transparent 1px), linear-gradient(90deg, #0000000d 1px, transparent 1px); background-size: 40px 40px; box-shadow: 0 40px 60px -20px #0005; }
+.s3-piso { position: absolute; inset: 0; border-radius: 4px; background-color: #ece6da; background-image: linear-gradient(#00000012 1.5px, transparent 1.5px), linear-gradient(90deg, #00000012 1.5px, transparent 1.5px); background-size: 50px 50px; box-shadow: 0 40px 60px -20px #0005; }
 [data-modo="oscuro"] .s3-piso { background-color: #4a4035; }
 .zona-personal { position: absolute; background: repeating-linear-gradient(45deg, #0000000a 0 10px, transparent 10px 20px); }
 .zona-est { position: absolute; background: #c9b597; transition: background-color 500ms; } .zona-est.es-lista { background: #b7e3c2; } .zona-caja { background: #b9a487; } .zona-caja.es-alerta { background: #f2b7b1; }
@@ -59,3 +59,20 @@
 .sim-globo { width: max-content; max-width: 16em; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 14px; background: var(--inverso); color: var(--sobre-inverso); font-weight: var(--peso-fuerte); line-height: 1.2; box-shadow: var(--sombra-2); } .sim-globo .ico { width: 16px; height: 16px; color: var(--marca); flex: none; }
 .sim-leyenda { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: var(--t-s); color: var(--texto-2); } .sim-leyenda span { width: 14px; height: 14px; border-radius: 4px; margin-left: 8px; border: 2px solid #3B342C30; } .sim-leyenda .es-ocupada { border-color: var(--marca); } .sim-leyenda .es-listo { border-color: var(--exito); } .sim-leyenda .es-garzon { border-radius: 50%; background: var(--marca); border-color: #fff; } .sim-leyenda .es-cliente { border-radius: 50%; background: #5b7fbf; border-color: #fff; }
 @media (max-width: 899px) { .sim { grid-template-columns: 1fr; } .sim-lado { position: static; } .sim-plano { height: 80vw; } }
+
+/* ---------- Como el local real: muros rojos con la parte alta blanca, mesas negras, sillas rojas y negras ---------- */
+.s3-muro { --c: #f7f4ef; --rojo: #c4161c 0 66%, #f7f4ef 66%; --rojo2: #a30f15 0 66%, #e9e4dc 66%; }
+.s3-muro > .b3-s { background: linear-gradient(180deg, var(--rojo2)); } .s3-muro > .b3-n { background: linear-gradient(0deg, var(--rojo)); } .s3-muro > .b3-e { background: linear-gradient(90deg, var(--rojo)); } .s3-muro > .b3-o { background: linear-gradient(270deg, var(--rojo2)); }
+.s3-muro--frente { --c: #c4161c; } .s3-muro--frente > .b3-s { background: #c4161c; display: grid; place-items: center; }
+.s3-letrero { position: absolute; transform-origin: bottom; transform: rotateX(-90deg); display: grid; place-items: center; } .s3-letrero span { font-family: Georgia, serif; font-style: italic; font-weight: 700; font-size: 22px; color: #fff; white-space: nowrap; text-shadow: 0 1px 2px #0006; }
+.s3-pilar { --c: #c4161c; --c2: #c4161c; --c3: #a30f15; } .s3-pilar > i { background: var(--c2); } .s3-pilar > .b3-s, .s3-pilar > .b3-o { background: var(--c3); }
+.s3-pilar-piedra { --c: #8b7d6e; } .s3-pilar-piedra > i { background: repeating-linear-gradient(0deg, #7a6b5c 0 7px, #94857a 7px 9px, #6d6053 9px 16px); }
+.s3-refri { --c: #c4161c; } .s3-refri > i { background: #a30f15; } .s3-refri > .b3-e { background: linear-gradient(0deg, #c4161c 12%, #bfe3f2 12% 88%, #c4161c 88%); }
+.s3-mesa { --c: #1d1d1f; --c2: #2c2c2e; --c3: #111; } .s3-mesa > i { background: var(--c2); } .s3-mesa > .b3-s, .s3-mesa > .b3-o { background: var(--c3); }
+.s3-mesa .b3-tapa { background: linear-gradient(135deg, #2b2b2e, #141416); }
+.s3-silla { --c: #2a2a2c; --c2: #1d1d1f; --c3: #121212; } .s3-silla--roja { --c: #d42027; --c2: #b8161d; --c3: #9a1117; } .s3-silla > i { background: var(--c2); } .s3-silla > .b3-s, .s3-silla > .b3-o { background: var(--c3); }
+.s3-sala { --c: #f7f4ef; } .s3-sala--pc { --c: #ebe6de; }
+.s3-terraza { position: absolute; background: repeating-linear-gradient(90deg, #ddd3c4 0 48px, #d2c7b6 48px 50px); }
+.s3-quitasol-pie { --c: #9a9a9a; } .s3-quitasol { position: absolute; width: 0; height: 0; } .s3-quitasol::after { content: ""; position: absolute; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: radial-gradient(circle, #2a2a2c 0 8%, #161617 9% 100%); transform: translateZ(54px); box-shadow: 0 0 0 2px #00000030; }
+.s3-zona-est { background: #ddd5c8; } .s3-zona-caja { background: #d2c8b9; }
+.s3-meson { --c: #f2f2f2; --c2: #c4161c; --c3: #a30f15; } .s3-meson > i { background: var(--c2); } .s3-meson > .b3-s, .s3-meson > .b3-o { background: var(--c3); } .s3-meson--caja { --c: #1d1d1f; }

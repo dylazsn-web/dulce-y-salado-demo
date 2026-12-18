@@ -72,16 +72,20 @@ const rect = (x1, y1, x2, y2) => `left:${(x1 / W) * 100}%;top:${(y1 / H) * 100}%
 // Una caja con volumen: la tapa a la altura h y los cuatro costados de pie.
 const caja3 = (x1, y1, x2, y2, h, clase, dentro = '', k = '') => `<div class="b3 ${clase}" style="${rect(x1, y1, x2, y2)};--h:${h}px" ${k ? `data-k="${k}"` : ''}><i class="b3-n"></i><i class="b3-o"></i><i class="b3-e"></i><i class="b3-s"></i><div class="b3-tapa">${dentro}</div></div>`;
 const cartel = (x, y, html, clase = '', k = '') => `<div class="s3-parado ${clase}" style="${px(x, y)}" ${k ? `data-k="${k}"` : ''}><div class="s3-parado__cara">${html}</div></div>`;
+// Mesas negras con sillas rojas y negras, como en las fotos del local.
+const sillas = m => (m.chica ? [[-30, 0], [30, 0]] : [[-15, -34], [15, -34], [-15, 34], [15, 34]]).map(([dx, dy], i) => caja3(m.x + dx - 8, m.y + dy - 7, m.x + dx + 8, m.y + dy + 7, 20, 's3-silla ' + ((i + m.n) % 2 ? 's3-silla--roja' : ''))).join('');
 function plano(s) {
   const pend = anulacionesPendientes(s).length;
   return `<div class="sim-plano"><div class="s3-mundo" role="img" aria-label="El local en 3D, visto desde arriba">
   <div class="s3-piso"></div>
-  ${caja3(0, 0, 362, 10, 70, 's3-muro')}${caja3(476, 0, 600, 10, 70, 's3-muro')}${caja3(0, 0, 10, 800, 70, 's3-muro')}${caja3(590, 0, 600, 800, 70, 's3-muro')}${caja3(0, 790, 330, 800, 26, 's3-muro s3-muro--bajo')}${caja3(396, 790, 600, 800, 26, 's3-muro s3-muro--bajo')}
+  ${caja3(0, 0, 362, 10, 92, 's3-muro')}${caja3(476, 0, 600, 10, 92, 's3-muro')}${caja3(0, 0, 10, 800, 92, 's3-muro')}${caja3(590, 0, 600, 800, 92, 's3-muro')}${caja3(0, 790, 330, 800, 30, 's3-muro s3-muro--frente')}<div class="s3-letrero" style="${rect(40, 772, 300, 801)}"><span>Dulce &amp; Salado</span></div>${caja3(396, 790, 600, 800, 30, 's3-muro s3-muro--frente')}${caja3(300, 786, 330, 804, 92, 's3-pilar-piedra')}
+  ${[120, 300, 480, 660].map(y => caja3(10, y, 22, y + 16, 92, 's3-pilar')).join('')}${caja3(12, 560, 40, 600, 80, 's3-refri', '<i></i>')}${caja3(12, 604, 40, 644, 80, 's3-refri', '<i></i>')}
+  <div class="s3-terraza" style="${rect(0, 800, 600, 900)}"></div><div class="s3-quitasol" style="${px(70, 860)}"></div><div class="s3-quitasol" style="${px(170, 860)}"></div>
   ${caja3(30, 18, 312, 168, 64, 's3-sala', '<b>Baños</b>')}${caja3(30, 168, 312, 222, 46, 's3-sala s3-sala--pc', '<b>Computador · boleta (SII)</b>')}
   <div class="zona-personal" style="${rect(420, 0, 600, 230)}"></div>${cartel(470, 70, 'Pasillo del personal', 's3-cartel s3-cartel--chico')}${cartel(362, 790, 'Entrada', 's3-cartel')}
   ${EST.map(([id, t]) => { const e = est(s, id), [y1, y2] = ZONA[id], imp = Array.from({ length: Math.min(e.espera, 3) }, (_, i) => `<i class="s3-papel" style="--i:${i}"></i>`).join(''); return `<div class="zona-est ${e.listas ? 'es-lista' : ''}" style="${rect(420, y1, 600, y2)}"></div>${caja3(424, y1 + 10, 458, y2 - 10, 34, 's3-meson ' + (e.listas ? 'es-lista' : ''), '', 'm' + id)}${caja3(470, (y1 + y2) / 2 - 14, 500, (y1 + y2) / 2 + 14, 52, 's3-impresora', imp, 'i' + id)}${cartel(540, (y1 + y2) / 2 + 18, `<b>${t}</b><small>${esc(L.estaciones.find(x => x.id === id).nombre)}</small>${e.listas ? `<em class="ok">${ico('check', 'ico--s')}Lista</em>` : e.espera ? `<em>${e.espera} en cola</em>` : ''}`, 's3-cartel s3-cartel--est', 'c' + id)}`; }).join('')}
   <div class="zona-est zona-caja ${pend ? 'es-alerta' : ''}" style="${rect(420, ZONA.caja[0], 600, ZONA.caja[1])}"></div>${caja3(424, 646, 458, 772, 40, 's3-meson s3-meson--caja')}${cartel(540, 742, `<b>Caja</b><small>Mostrador</small>${pend ? `<em class="mal">${ico('alerta', 'ico--s')}Piden anular</em>` : ''}`, 's3-cartel s3-cartel--est', 'ccaja')}
-  ${mesas.map(m => { const v = vistaMesa(s, m.n), t = m.chica ? 17 : 28; return caja3(m.x - t, m.y - t, m.x + t, m.y + t, 26, `s3-mesa es-${v.estado}`, '', 's3-mesa' + m.n) + cartel(m.x, m.y, `<b class="num">${m.n}</b>${v.total ? `<small class="num">${clp(v.total)}</small>` : ''}`, `s3-cartel s3-cartel--mesa es-${v.estado}`, 'n' + m.n); }).join('')}
+  ${mesas.map(m => { const v = vistaMesa(s, m.n), w = m.chica ? 17 : 30, d = m.chica ? 17 : 20, t = d; return sillas(m) + caja3(m.x - w, m.y - d, m.x + w, m.y + d, 30, `s3-mesa es-${v.estado}`, '', 's3-mesa' + m.n) + cartel(m.x, m.y, `<b class="num">${m.n}</b>${v.total ? `<small class="num">${clp(v.total)}</small>` : ''}`, `s3-cartel s3-cartel--mesa es-${v.estado}`, 'n' + m.n); }).join('')}
   ${Object.entries(gente).map(([k, p]) => `<div class="s3-parado s3-persona es-${p.rol} ${p.y > 792 ? 'es-fuera' : ''}" style="${px(p.x, p.y)};transition-duration:${p.ms || 0}ms" data-k="p${k}"><div class="s3-parado__cara"><span class="s3-persona__cabeza"></span><span class="s3-persona__cuerpo">${p.rol === 'garzon' ? p.nombre.slice(-1) : ''}</span>${lleva[k] ? '<i class="s3-persona__plato"></i>' : ''}</div></div>`).join('')}
   </div><div class="sim-globos" aria-live="polite">${Object.entries(globo).map(([k, g]) => `<p class="sim-globo" data-k="g${g.id}" data-de="${k}">${gente[k].rol === 'garzon' ? ico('celular', 'ico--s') : ''}${esc(g.t)}</p>`).join('')}</div></div>`;
 }
@@ -96,7 +100,7 @@ function vista() {
 }
 
 // Los globos van en una capa plana sobre la escena y siguen la cabeza de cada persona, también mientras camina.
-(function seguir() { const pl = document.querySelector('.sim-plano'); if (pl) { const b = pl.getBoundingClientRect(); for (const g of document.querySelectorAll('.sim-globo[data-de]')) { const c = document.querySelector(`[data-k="p${g.dataset.de}"] .s3-persona__cabeza`)?.getBoundingClientRect(); if (c) { g.style.left = c.left + c.width / 2 - b.left + 'px'; g.style.top = c.top - b.top - 8 + 'px'; } } } requestAnimationFrame(seguir); })();
+(function seguir() { const pl = document.querySelector('.sim-plano'); if (pl) { const b = pl.getBoundingClientRect(); for (const g of document.querySelectorAll('.sim-globo[data-de]')) { const c = document.querySelector(`[data-k="p${g.dataset.de}"] .s3-persona__cabeza`)?.getBoundingClientRect(); if (c) { const m = g.offsetWidth / 2 + 10; g.style.left = Math.min(b.width - m, Math.max(m, c.left + c.width / 2 - b.left)) + 'px'; g.style.top = c.top - b.top - 8 + 'px'; } } } requestAnimationFrame(seguir); })();
 arrancar('simulador', {
   vista,
   hechos: { empezar() { if (!corriendo) guion(); }, pausa() { pausa = !pausa; repintar(); } },
