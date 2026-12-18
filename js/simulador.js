@@ -8,17 +8,18 @@ let T; // el motor: se toma de piezas.js, que lo crea al arrancar
 
 // ---------- El local (según el dibujo de Dylan, en 760×1040): baños y sala del servidor arriba a la izquierda,
 // 3 estaciones y la caja por la derecha, 23 mesas en zigzag en el salón y la entrada abajo ----------
-const W = 760, H = 1040, EST = [['plancha', 'Estación 1'], ['pizzas', 'Estación 2'], ['cafeteria', 'Estación 3']];
-const ZONA = { plancha: [300, 480], pizzas: [480, 620], cafeteria: [620, 790], caja: [790, 1030] };
-const caja = { x: 540, y: 905 }, estPos = { plancha: { x: 540, y: 390 }, pizzas: { x: 540, y: 550 }, cafeteria: { x: 540, y: 705 } }, puerta = { x: 505, y: 1090 }, pasillo = 530;
-const mesas = []; for (let f = 0; f < 9; f++) for (const x of f % 2 ? [170, 330] : [90, 250, 410]) mesas.push({ n: mesas.length + 1, x, y: 340 + f * 76 });
+const W = 1000, H = 1360, EST = [['plancha', 'Estación 1'], ['pizzas', 'Estación 2'], ['cafeteria', 'Estación 3']];
+const ZONA = { plancha: [400, 640], pizzas: [640, 830], cafeteria: [830, 1040], caja: [1040, 1350] };
+const caja = { x: 712, y: 1190 }, estPos = { plancha: { x: 712, y: 520 }, pizzas: { x: 712, y: 735 }, cafeteria: { x: 712, y: 935 } }, puerta = { x: 660, y: 1430 }, pasillo = 700;
+// 23 mesas en zigzag, con pasillos anchos entre ellas
+const mesas = []; for (let f = 0; f < 9; f++) for (const x of f % 2 ? [240, 460] : [130, 350, 570]) mesas.push({ n: mesas.length + 1, x, y: 440 + f * 100 });
 const M = n => mesas[n - 1];
-const INICIO = { g1: { x: 530, y: 760 }, g2: { x: 530, y: 360 }, caja: { x: 650, y: 905 }, c1: { ...puerta }, c2: { ...puerta } };
+const INICIO = { g1: { x: 700, y: 1010 }, g2: { x: 700, y: 470 }, caja: { x: 860, y: 1190 }, c1: { ...puerta }, c2: { ...puerta } };
 const gente = { g1: { rol: 'garzon', nombre: 'Garzón 1', img: 'garzon' }, g2: { rol: 'garzon', nombre: 'Garzón 2', img: 'garzona' }, caja: { rol: 'caja', nombre: 'Mostrador', img: 'cajera' }, c1: { rol: 'cliente', nombre: 'Clientes', img: 'pareja' }, c2: { rol: 'cliente', nombre: 'Cliente', img: 'abuelo' } };
 for (const k in INICIO) Object.assign(gente[k], INICIO[k]);
-const cocina = [{ x: 670, y: 390, img: 'cocinero' }, { x: 670, y: 550, img: 'cocinera' }, { x: 670, y: 705, img: 'cocinero' }];
+const cocina = [{ x: 870, y: 520, img: 'cocinero' }, { x: 870, y: 735, img: 'cocinera' }, { x: 870, y: 935, img: 'cocinero' }];
 // ---------- La cámara: se gira arrastrando, se acerca pellizcando el trackpad y se mueve con dos dedos ----------
-const CAM0 = { gx: 50, gz: -26, z: 1.06, x: -55, y: 0 }; let camara = { ...CAM0 };
+const CAM0 = { gx: 50, gz: -26, z: 1.18, x: -40, y: 20 }; let camara = { ...CAM0 };
 const aplicarCamara = () => { const m = document.querySelector('.s3-mundo'); if (m) m.style.cssText = `--gx:${camara.gx}deg;--gz:${camara.gz}deg;--zoom:${camara.z};--px:${camara.x}px;--py:${camara.y}px`; };
 const zoom = (f) => { camara.z = Math.min(3.2, Math.max(0.55, camara.z * f)); aplicarCamara(); };
 addEventListener('wheel', e => { if (!e.target.closest?.('.sim-plano')) return; e.preventDefault(); if (e.ctrlKey) zoom(Math.exp(-e.deltaY * 0.012)); else { camara.x -= e.deltaX; camara.y -= e.deltaY; aplicarCamara(); } }, { passive: false });
@@ -28,7 +29,7 @@ addEventListener('pointerdown', e => { if (e.target.closest?.('.sim-plano') && !
 addEventListener('pointermove', e => { if (!arrastre) return; camara.gz = arrastre.gz + (e.clientX - arrastre.x) * 0.35; camara.gx = Math.min(78, Math.max(18, arrastre.gx - (e.clientY - arrastre.y) * 0.25)); aplicarCamara(); });
 addEventListener('pointerup', () => { arrastre = null; document.documentElement.classList.remove('girando'); });
 // El tamaño de la escena se ajusta al recuadro: así cabe entero en un notebook y en un monitor grande.
-const ajustar = () => { const p = document.querySelector('.sim-plano'); if (p) document.documentElement.style.setProperty('--ajuste', Math.min(p.clientWidth / 1240, p.clientHeight / 1180).toFixed(3)); };
+const ajustar = () => { const p = document.querySelector('.sim-plano'); if (p) document.documentElement.style.setProperty('--ajuste', Math.min(p.clientWidth / 1600, p.clientHeight / 1520).toFixed(3)); };
 addEventListener('resize', ajustar);
 const globo = {}, lleva = {}; let paso = { n: 0, t: 'Así funcionaría en su local', s: 'Haga clic en «Empezar» para ver la demostración.' }, corriendo = false, pausa = false, registro = [];
 
@@ -88,24 +89,24 @@ const rect = (x1, y1, x2, y2) => `left:${(x1 / W) * 100}%;top:${(y1 / H) * 100}%
 const caja3 = (x1, y1, x2, y2, h, clase, dentro = '', k = '', z = 0) => `<div class="b3 ${clase}" style="${rect(x1, y1, x2, y2)};--h:${h}px${z ? `;transform:translateZ(${z}px)` : ''}" ${k ? `data-k="${k}"` : ''}><i class="b3-n"></i><i class="b3-o"></i><i class="b3-e"></i><i class="b3-s"></i><div class="b3-tapa">${dentro}</div></div>`;
 const cartel = (x, y, html, clase = '', k = '') => `<div class="s3-parado ${clase}" style="${px(x, y)}" ${k ? `data-k="${k}"` : ''}><div class="s3-parado__cara">${html}</div></div>`;
 const sombra = (x, y, r = 22) => `<i class="s3-sombra" style="${px(x, y)};--r:${r}px"></i>`;
-const figura = (k, p) => `${sombra(p.x, p.y, 20)}<div class="s3-parado s3-persona es-${p.rol || 'cocina'} ${p.y > 1045 ? 'es-fuera' : ''} ${p.camina ? 'es-camina' : ''} ${p.mira < 0 ? 'es-izq' : ''}" style="${px(p.x, p.y)};transition-duration:${p.ms || 0}ms" data-k="p${k}"><div class="s3-parado__cara"><img class="s3-sprite" src="local/img/gente/${lleva[k] && p.rol === 'garzon' ? 'bandeja' : p.img}.webp" alt="" draggable="false">${p.rol === 'garzon' ? `<b class="s3-chapa">${p.nombre.slice(-1)}</b>` : ''}</div></div>`;
+const figura = (k, p) => `${sombra(p.x, p.y, 20)}<div class="s3-parado s3-persona es-${p.rol || 'cocina'} ${p.y > 1365 ? 'es-fuera' : ''} ${p.camina ? 'es-camina' : ''} ${p.mira < 0 ? 'es-izq' : ''}" style="${px(p.x, p.y)};transition-duration:${p.ms || 0}ms" data-k="p${k}"><div class="s3-parado__cara"><img class="s3-sprite" src="local/img/gente/${lleva[k] && p.rol === 'garzon' ? 'bandeja' : p.img}.webp" alt="" draggable="false">${p.rol === 'garzon' ? `<b class="s3-chapa">${p.nombre.slice(-1)}</b>` : ''}</div></div>`;
 // Mesas negras con sillas rojas y negras, como en las fotos del local.
 const sillas = m => [[-15, -32, -1], [15, -32, -1], [-15, 32, 1], [15, 32, 1]].map(([dx, dy, lado], i) => { const x = m.x + dx, y = m.y + dy, c = 's3-silla ' + ((i + m.n) % 2 ? 's3-silla--roja' : ''); return caja3(x - 9, y - 8, x + 9, y + 8, 4, c, '', '', 16) + caja3(x - 1, y - 1, x + 1, y + 1, 16, 's3-pata') + caja3(x - 9, lado < 0 ? y - 10 : y + 7, x + 9, lado < 0 ? y - 7 : y + 10, 20, c, '', '', 16); }).join('');
 function plano(s) {
   const pend = anulacionesPendientes(s).length, c = camara;
   return `<div class="sim-plano" data-k="plano"><div class="s3-mundo" role="img" aria-label="El local en 3D. Arrastre para girar, pellizque para acercar." style="--gx:${c.gx}deg;--gz:${c.gz}deg;--zoom:${c.z};--px:${c.x}px;--py:${c.y}px">
-  <div class="s3-piso"></div><div class="s3-terraza" style="${rect(0, 1040, 760, 1170)}"></div>
-  ${caja3(0, 0, 600, 10, 96, 's3-muro')}${caja3(700, 0, 760, 10, 96, 's3-muro')}${caja3(0, 0, 10, 1040, 96, 's3-muro')}${caja3(750, 0, 760, 1040, 96, 's3-muro')}
-  ${caja3(0, 1030, 470, 1040, 34, 's3-muro s3-muro--frente')}${caja3(540, 1030, 760, 1040, 34, 's3-muro s3-muro--frente')}<div class="s3-letrero" style="${rect(60, 1006, 440, 1041)}"><span>Dulce &amp; Salado</span></div>${caja3(440, 1026, 470, 1046, 96, 's3-pilar-piedra')}
-  ${[140, 360, 580, 800].map(y => caja3(10, y, 24, y + 18, 96, 's3-pilar')).join('')}${caja3(12, 860, 44, 906, 84, 's3-refri', '<i></i>')}${caja3(12, 910, 44, 956, 84, 's3-refri', '<i></i>')}
-  ${[[80, 1110], [230, 1110], [380, 1110]].map(([x, y]) => `${caja3(x - 22, y - 22, x + 22, y + 22, 26, 's3-mesa-terraza')}<div class="s3-quitasol" style="${px(x, y)}"></div>`).join('')}
-  ${caja3(20, 20, 400, 190, 74, 's3-sala', '<b>Baños</b>')}
-  <div class="s3-piso-pc" style="${rect(20, 190, 400, 290)}"></div>${caja3(20, 284, 280, 290, 50, 's3-tabique')}${caja3(340, 284, 400, 290, 50, 's3-tabique')}${caja3(394, 190, 400, 290, 50, 's3-tabique')}
-  ${caja3(40, 205, 170, 240, 30, 's3-escritorio')}${caja3(85, 209, 125, 213, 30, 's3-monitor', '', '', 30)}${caja3(72, 222, 138, 232, 2, 's3-teclado', '', '', 30)}${caja3(178, 208, 196, 238, 42, 's3-torre', '<i></i>')}${caja3(95, 248, 115, 266, 22, 's3-silla')}${caja3(320, 200, 384, 236, 88, 's3-rack', '<i></i>')}
-  ${cartel(210, 270, '<b>Sala del servidor</b><small>PC con la boleta (SII)</small>', 's3-cartel s3-cartel--chico')}
-  <div class="s3-zona-personal" style="${rect(560, 0, 760, 300)}"></div>${cartel(650, 120, 'Pasillo del personal', 's3-cartel s3-cartel--chico')}${cartel(505, 1040, 'Entrada', 's3-cartel')}
-  ${EST.map(([id, t]) => { const e = est(s, id), [y1, y2] = ZONA[id], m = (y1 + y2) / 2, imp = Array.from({ length: Math.min(e.espera, 3) }, (_, i) => `<i class="s3-papel" style="--i:${i}"></i>`).join(''); return `<div class="s3-zona-est ${e.listas ? 'es-lista' : ''}" style="${rect(560, y1, 750, y2)}"></div>${caja3(564, y1 + 12, 602, y2 - 12, 38, 's3-meson ' + (e.listas ? 'es-lista' : ''), '', 'm' + id)}${caja3(570, m - 16, 596, m + 16, 22, 's3-impresora', imp, 'i' + id, 38)}${cartel(700, m + 40, `<b>${t}</b><small>${esc(L.estaciones.find(x => x.id === id).nombre)}</small>${e.listas ? `<em class="ok">${ico('check', 'ico--s')}Lista</em>` : e.espera ? `<em>${e.espera} en cola</em>` : ''}`, 's3-cartel s3-cartel--est', 'c' + id)}`; }).join('')}
-  <div class="s3-zona-est s3-zona-caja ${pend ? 'es-alerta' : ''}" style="${rect(560, ZONA.caja[0], 750, ZONA.caja[1])}"></div>${caja3(564, 820, 602, 1000, 42, 's3-meson s3-meson--caja')}${caja3(572, 880, 596, 906, 14, 's3-pos', '', '', 42)}${cartel(700, 990, `<b>Caja</b><small>Mostrador</small>${pend ? `<em class="mal">${ico('alerta', 'ico--s')}Piden anular</em>` : ''}`, 's3-cartel s3-cartel--est', 'ccaja')}
+  <div class="s3-piso"></div><div class="s3-terraza" style="${rect(0, 1360, 1000, 1500)}"></div>
+  ${caja3(0, 0, 780, 10, 96, 's3-muro')}${caja3(900, 0, 1000, 10, 96, 's3-muro')}${caja3(0, 0, 10, 1360, 96, 's3-muro')}${caja3(990, 0, 1000, 1360, 96, 's3-muro')}
+  ${caja3(0, 1350, 620, 1360, 34, 's3-muro s3-muro--frente')}${caja3(700, 1350, 1000, 1360, 34, 's3-muro s3-muro--frente')}<div class="s3-letrero" style="${rect(80, 1326, 580, 1361)}"><span>Dulce &amp; Salado</span></div>${caja3(590, 1346, 620, 1366, 96, 's3-pilar-piedra')}
+  ${[180, 470, 760, 1050].map(y => caja3(10, y, 24, y + 18, 96, 's3-pilar')).join('')}${caja3(12, 1120, 44, 1166, 84, 's3-refri', '<i></i>')}${caja3(12, 1170, 44, 1216, 84, 's3-refri', '<i></i>')}
+  ${[[110, 1440], [300, 1440], [490, 1440]].map(([x, y]) => `${caja3(x - 22, y - 22, x + 22, y + 22, 26, 's3-mesa-terraza')}<div class="s3-quitasol" style="${px(x, y)}"></div>`).join('')}
+  ${caja3(20, 20, 520, 230, 74, 's3-sala', '<b>Baños</b>')}
+  <div class="s3-piso-pc" style="${rect(20, 230, 520, 370)}"></div>${caja3(20, 364, 360, 370, 50, 's3-tabique')}${caja3(440, 364, 520, 370, 50, 's3-tabique')}${caja3(514, 230, 520, 370, 50, 's3-tabique')}
+  ${caja3(50, 250, 210, 295, 30, 's3-escritorio')}${caja3(108, 255, 158, 259, 32, 's3-monitor', '', '', 30)}${caja3(95, 270, 175, 282, 2, 's3-teclado', '', '', 30)}${caja3(222, 255, 244, 292, 44, 's3-torre', '<i></i>')}${caja3(120, 305, 142, 325, 22, 's3-silla')}${caja3(420, 245, 500, 290, 92, 's3-rack', '<i></i>')}
+  ${cartel(290, 345, '<b>Sala del servidor</b><small>PC con la boleta (SII)</small>', 's3-cartel s3-cartel--chico')}
+  <div class="s3-zona-personal" style="${rect(740, 0, 1000, 400)}"></div>${cartel(840, 160, 'Pasillo del personal', 's3-cartel s3-cartel--chico')}${cartel(660, 1360, 'Entrada', 's3-cartel')}
+  ${EST.map(([id, t]) => { const e = est(s, id), [y1, y2] = ZONA[id], m = (y1 + y2) / 2, imp = Array.from({ length: Math.min(e.espera, 3) }, (_, i) => `<i class="s3-papel" style="--i:${i}"></i>`).join(''); return `<div class="s3-zona-est ${e.listas ? 'es-lista' : ''}" style="${rect(740, y1, 990, y2)}"></div>${caja3(744, y1 + 14, 790, y2 - 14, 38, 's3-meson ' + (e.listas ? 'es-lista' : ''), '', 'm' + id)}${caja3(754, m - 18, 782, m + 18, 22, 's3-impresora', imp, 'i' + id, 38)}${cartel(940, m + 60, `<b>${t}</b><small>${esc(L.estaciones.find(x => x.id === id).nombre)}</small>${e.listas ? `<em class="ok">${ico('check', 'ico--s')}Lista</em>` : e.espera ? `<em>${e.espera} en cola</em>` : ''}`, 's3-cartel s3-cartel--est', 'c' + id)}`; }).join('')}
+  <div class="s3-zona-est s3-zona-caja ${pend ? 'es-alerta' : ''}" style="${rect(740, ZONA.caja[0], 990, ZONA.caja[1])}"></div>${caja3(744, 1080, 790, 1300, 42, 's3-meson s3-meson--caja')}${caja3(754, 1170, 782, 1200, 14, 's3-pos', '', '', 42)}${cartel(940, 1290, `<b>Caja</b><small>Mostrador</small>${pend ? `<em class="mal">${ico('alerta', 'ico--s')}Piden anular</em>` : ''}`, 's3-cartel s3-cartel--est', 'ccaja')}
   ${mesas.map(m => { const v = vistaMesa(s, m.n); return sombra(m.x, m.y, 40) + sillas(m) + caja3(m.x - 4, m.y - 4, m.x + 4, m.y + 4, 28, 's3-pata') + caja3(m.x - 14, m.y - 10, m.x + 14, m.y + 10, 2, 's3-pata') + caja3(m.x - 30, m.y - 20, m.x + 30, m.y + 20, 4, `s3-mesa es-${v.estado}`, '', 's3-mesa' + m.n, 28) + cartel(m.x, m.y, `<b class="num">${m.n}</b>${v.total ? `<small class="num">${clp(v.total)}</small>` : ''}`, `s3-cartel s3-cartel--mesa es-${v.estado}`, 'n' + m.n); }).join('')}
   ${cocina.map((p, i) => figura('k' + i, p)).join('')}${Object.entries(gente).map(([k, p]) => figura(k, p)).join('')}
   </div><div class="sim-globos" aria-live="polite">${Object.entries(globo).map(([k, g]) => `<p class="sim-globo" data-k="g${g.id}" data-de="${k}">${gente[k].rol === 'garzon' ? ico('celular', 'ico--s') : ''}${esc(g.t)}</p>`).join('')}</div>

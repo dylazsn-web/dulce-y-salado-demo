@@ -1,5 +1,5 @@
 /* Simulador: el local desde arriba. Grande y claro, pensado para mostrarlo en un notebook. */
-.sim { display: grid; grid-template-columns: minmax(330px, 0.8fr) minmax(0, 1.2fr); gap: 28px; max-width: 1440px; margin: 0 auto; padding: 24px 28px; min-height: 100dvh; align-items: start; }
+.sim { display: grid; grid-template-columns: minmax(320px, 0.6fr) minmax(0, 1.4fr); gap: 24px; max-width: 1600px; margin: 0 auto; padding: 24px 28px; min-height: 100dvh; align-items: start; }
 .sim-lado { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 18px; }
 .sim-cab { display: flex; align-items: center; gap: 14px; } .sim-cab > div { flex: 1; } .sim-sobre { font-size: var(--t-s); color: var(--texto-2); font-weight: var(--peso-medio); } .sim-cab h1 { font-size: var(--t-2xl); font-weight: var(--peso-titulo); letter-spacing: -0.025em; line-height: 1.1; }
 .sim-paso { position: relative; min-height: 190px; padding: 22px 24px 24px; border-radius: var(--r-5); background: var(--inverso); color: var(--sobre-inverso); }
@@ -14,7 +14,7 @@
 /* El local: un s3-piso de 600×800 inclinado hacia el que mira, girado un poco para ver los costados. */
 .sim-plano { position: relative; width: 100%; height: calc(100dvh - 90px); min-height: 560px; perspective: 2200px; perspective-origin: 50% 20%; overflow: hidden; border-radius: 26px; background: radial-gradient(120% 90% at 50% 30%, #fffdf8, #e7e1d6); box-shadow: var(--sombra-2); container-type: size; }
 [data-modo="oscuro"] .sim-plano { background: radial-gradient(120% 90% at 50% 30%, #2b2722, #141210); }
-.s3-mundo { position: absolute; left: 50%; top: 50%; width: 760px; height: 1040px; margin: -520px 0 0 -380px; transform-style: preserve-3d; transform: translate(var(--px, 0px), var(--py, 0px)) scale(calc(var(--ajuste, 0.6) * var(--zoom, 1))) rotateX(var(--gx, 50deg)) rotateZ(var(--gz, -30deg)); font-size: 15px; transition: transform 160ms ease-out; }
+.s3-mundo { position: absolute; left: 50%; top: 50%; width: 1000px; height: 1360px; margin: -680px 0 0 -500px; transform-style: preserve-3d; transform: translate(var(--px, 0px), var(--py, 0px)) scale(calc(var(--ajuste, 0.6) * var(--zoom, 1))) rotateX(var(--gx, 50deg)) rotateZ(var(--gz, -30deg)); font-size: 15px; transition: transform 160ms ease-out; }
 .girando .s3-mundo { transition: none; } .sim-plano { cursor: grab; touch-action: none; user-select: none; } .girando .sim-plano { cursor: grabbing; }
 .s3-mundo * { transform-style: preserve-3d; }
 .s3-piso { position: absolute; inset: 0; border-radius: 4px; background-color: #ece6da; background-image: linear-gradient(#00000012 1.5px, transparent 1.5px), linear-gradient(90deg, #00000012 1.5px, transparent 1.5px); background-size: 50px 50px; box-shadow: 0 40px 60px -20px #0005; }
