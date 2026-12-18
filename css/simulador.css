@@ -14,12 +14,13 @@
 /* El local: un s3-piso de 600×800 inclinado hacia el que mira, girado un poco para ver los costados. */
 .sim-plano { position: relative; width: 100%; height: calc(100dvh - 90px); min-height: 560px; perspective: 2200px; perspective-origin: 50% 20%; overflow: hidden; border-radius: 26px; background: radial-gradient(120% 90% at 50% 30%, #fffdf8, #e7e1d6); box-shadow: var(--sombra-2); container-type: size; }
 [data-modo="oscuro"] .sim-plano { background: radial-gradient(120% 90% at 50% 30%, #2b2722, #141210); }
-.s3-mundo { --gx: 52deg; --gz: -28deg; position: absolute; left: 50%; top: 50%; width: 600px; height: 800px; margin: -400px 0 0 -300px; transform-style: preserve-3d; transform: translateX(-3%) scale(min(calc(100cqw / 900px), calc(100cqh / 760px))) translateY(-3%) rotateX(var(--gx)) rotateZ(var(--gz)); font-size: 15px; }
+.s3-mundo { position: absolute; left: 50%; top: 50%; width: 760px; height: 1040px; margin: -520px 0 0 -380px; transform-style: preserve-3d; transform: translate(var(--px, 0px), var(--py, 0px)) scale(calc(var(--ajuste, 0.6) * var(--zoom, 1))) rotateX(var(--gx, 50deg)) rotateZ(var(--gz, -30deg)); font-size: 15px; transition: transform 160ms ease-out; }
+.girando .s3-mundo { transition: none; } .sim-plano { cursor: grab; touch-action: none; user-select: none; } .girando .sim-plano { cursor: grabbing; }
 .s3-mundo * { transform-style: preserve-3d; }
 .s3-piso { position: absolute; inset: 0; border-radius: 4px; background-color: #ece6da; background-image: linear-gradient(#00000012 1.5px, transparent 1.5px), linear-gradient(90deg, #00000012 1.5px, transparent 1.5px); background-size: 50px 50px; box-shadow: 0 40px 60px -20px #0005; }
 [data-modo="oscuro"] .s3-piso { background-color: #4a4035; }
-.zona-personal { position: absolute; background: repeating-linear-gradient(45deg, #0000000a 0 10px, transparent 10px 20px); }
-.zona-est { position: absolute; background: #c9b597; transition: background-color 500ms; } .zona-est.es-lista { background: #b7e3c2; } .zona-caja { background: #b9a487; } .zona-caja.es-alerta { background: #f2b7b1; }
+.s3-zona-personal { position: absolute; background: repeating-linear-gradient(45deg, #0000000a 0 10px, transparent 10px 20px); }
+.s3-zona-est { position: absolute; background: #c9b597; transition: background-color 500ms; } .s3-zona-est.es-lista { background: #b7e3c2; } .s3-zona-caja { background: #b9a487; } .s3-zona-caja.es-alerta { background: #f2b7b1; }
 /* Cajas con volumen */
 .b3 { position: absolute; --c: #fffaf2; --c2: #e9dfcf; --c3: #d4c6b0; }
 .b3 > i, .b3-tapa { position: absolute; display: block; }
@@ -40,7 +41,6 @@
 /* Lo que está de pie: personas y carteles, siempre de frente a la cámara */
 .s3-parado { position: absolute; width: 0; height: 0; }
 .s3-parado__cara { position: absolute; left: 0; bottom: 0; transform-origin: 0 100%; transform: rotateZ(calc(var(--gz) * -1)) rotateX(calc(var(--gx) * -1)) translateX(-50%); display: grid; justify-items: center; }
-.s3-mundo .s3-parado__cara { --gx: 52deg; --gz: -28deg; }
 .s3-cartel .s3-parado__cara { padding: 4px 10px; border-radius: 10px; background: #fffdf8ee; color: #1a1917; box-shadow: 0 2px 6px #0003; white-space: nowrap; text-align: center; line-height: 1.15; transform: rotateZ(calc(var(--gz) * -1)) rotateX(calc(var(--gx) * -1)) translateX(-50%) translateZ(46px); }
 .s3-cartel b { font-size: 17px; } .s3-cartel small { display: block; font-size: 13px; color: #5c574f; } .s3-cartel em { display: inline-flex; align-items: center; gap: 3px; margin-top: 3px; padding: 2px 8px; border-radius: 9px; font-style: normal; font-weight: 700; font-size: 13px; background: var(--marca); color: var(--sobre-marca); } .s3-cartel em.ok { background: var(--exito); color: #fff; } .s3-cartel em.mal { background: var(--alerta); color: #fff; } .s3-cartel em .ico { width: 13px; height: 13px; }
 .s3-cartel--est .s3-parado__cara { transform: rotateZ(calc(var(--gz) * -1)) rotateX(calc(var(--gx) * -1)) translateX(-50%) translateZ(70px); }
@@ -76,3 +76,33 @@
 .s3-quitasol-pie { --c: #9a9a9a; } .s3-quitasol { position: absolute; width: 0; height: 0; } .s3-quitasol::after { content: ""; position: absolute; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: radial-gradient(circle, #2a2a2c 0 8%, #161617 9% 100%); transform: translateZ(54px); box-shadow: 0 0 0 2px #00000030; }
 .s3-zona-est { background: #ddd5c8; } .s3-zona-caja { background: #d2c8b9; }
 .s3-meson { --c: #f2f2f2; --c2: #c4161c; --c3: #a30f15; } .s3-meson > i { background: var(--c2); } .s3-meson > .b3-s, .s3-meson > .b3-o { background: var(--c3); } .s3-meson--caja { --c: #1d1d1f; }
+
+/* ---------- Personajes ilustrados, sombras y la sala del servidor ---------- */
+.s3-persona .s3-parado__cara { width: max-content; } .s3-sprite { display: block; height: 116px; width: auto; pointer-events: none; transform-origin: 50% 100%; transition: transform 200ms; filter: drop-shadow(0 2px 2px #0003); }
+.s3-persona.es-izq .s3-sprite { transform: scaleX(-1); }
+@media (prefers-reduced-motion: no-preference) { .s3-persona.es-camina .s3-sprite { animation: camina 520ms ease-in-out infinite; } .s3-persona.es-camina.es-izq .s3-sprite { animation-name: camina-izq; } }
+@keyframes camina { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-5px) rotate(1.5deg); } }
+@keyframes camina-izq { 0%, 100% { transform: scaleX(-1) translateY(0) rotate(-1.5deg); } 50% { transform: scaleX(-1) translateY(-5px) rotate(1.5deg); } }
+.s3-persona.es-cocina .s3-sprite { height: 108px; }
+.s3-chapa { position: absolute; left: 50%; top: -8px; transform: translateX(-50%); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--marca); color: #1a1917; font-size: 14px; font-weight: 800; box-shadow: 0 0 0 2px #fff, 0 2px 4px #0004; }
+.s3-sombra { position: absolute; width: 0; height: 0; } .s3-sombra::after { content: ""; position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 1.4); margin: calc(var(--r) * -0.7) 0 0 calc(var(--r) * -1); border-radius: 50%; background: radial-gradient(closest-side, #0000003d, #0000); }
+.s3-persona { transition-property: left, top, opacity; transition-timing-function: linear; }
+.s3-piso-pc { position: absolute; background: #d8d4cc; background-image: linear-gradient(90deg, #0000000c 1px, transparent 1px); background-size: 24px 24px; }
+.s3-tabique { --c: #f4f1ec; } .s3-tabique > i { background: #e6e1d8; } .s3-tabique > .b3-s, .s3-tabique > .b3-o { background: #d8d2c7; }
+.s3-escritorio { --c: #8a6a4b; } .s3-escritorio > i { background: #6f543b; } .s3-escritorio > .b3-s { background: #5e4632; }
+.s3-monitor { --c: #1b1b1d; } .s3-monitor > i { background: #111; } .s3-monitor > .b3-s { background: linear-gradient(#2a6fd6, #6fb3ff); box-shadow: inset 0 0 0 2px #111; }
+.s3-teclado { --c: #d9d9db; } .s3-teclado > i { background: #bdbdc0; }
+.s3-torre { --c: #2b2b2e; } .s3-torre > i { background: #1d1d1f; } .s3-torre > .b3-s { background: linear-gradient(#1d1d1f 70%, #2bd46a 70% 73%, #1d1d1f 73%); }
+.s3-rack { --c: #1a1a1c; } .s3-rack > i { background: #111; } .s3-rack > .b3-s { background: repeating-linear-gradient(180deg, #1d1d20 0 9px, #2a2a2e 9px 10px), #111; } .s3-rack .b3-tapa i { position: absolute; inset: 20%; background: #2a2a2e; }
+.s3-rack > .b3-s::after { content: ""; position: absolute; left: 12%; top: 12%; width: 6px; height: 70%; background: repeating-linear-gradient(180deg, #2bd46a 0 3px, transparent 3px 10px); }
+.s3-pos { --c: #1d1d1f; } .s3-pos > i { background: #333; }
+.s3-mesa-terraza { --c: #c9cdd2; } .s3-mesa-terraza > i { background: #a9aeb4; }
+.s3-zona-personal { position: absolute; background: repeating-linear-gradient(45deg, #0000000c 0 10px, transparent 10px 20px); }
+.sim-camara { position: absolute; right: 14px; bottom: 14px; z-index: 12; display: grid; gap: 6px; } .sim-camara button { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; background: #fffdf8ee; box-shadow: var(--sombra-1); color: #1a1917; } .sim-camara button:active { transform: scale(0.92); } .sim-camara .ico { width: 20px; height: 20px; }
+.sim-ayuda { position: absolute; left: 16px; bottom: 14px; z-index: 12; padding: 6px 12px; border-radius: 12px; background: #fffdf8d9; font-size: var(--t-xs); color: #5c574f; pointer-events: none; }
+
+/* Carteles: se levantan en el espacio (sobre los muebles) y después miran a la cámara */
+.s3-cartel .s3-parado__cara, .s3-cartel--est .s3-parado__cara, .s3-cartel--mesa .s3-parado__cara { transform: translateZ(var(--alto, 60px)) rotateZ(calc(var(--gz) * -1)) rotateX(calc(var(--gx) * -1)) translateX(-50%); }
+.s3-cartel--mesa { --alto: 62px; } .s3-cartel--est { --alto: 112px; } .s3-cartel--chico { --alto: 104px; }
+.s3-pata { --c: #3a3a3c; } .s3-pata > i { background: #2a2a2c; }
+.s3-mesa .b3-tapa { border-radius: 4px; }

@@ -6,22 +6,37 @@ const { vistaMesa, comandas, anulacionesPendientes, totales } = await import('./
 const { sonar, hora } = await import('./base.js');
 let T; // el motor: se toma de piezas.js, que lo crea al arrancar
 
-// ---------- El plano (dibujado por Dylan): baños y computador arriba a la izquierda, 3 estaciones y la caja por la derecha, entrada abajo al medio ----------
-// Medidas del dibujo de Dylan pasadas a 600×800: el salón a la izquierda, las estaciones y la caja por la derecha.
-const W = 600, H = 800, EST = [['plancha', 'Estación 1'], ['pizzas', 'Estación 2'], ['cafeteria', 'Estación 3']];
-const ZONA = { plancha: [230, 372], pizzas: [372, 458], cafeteria: [458, 632], caja: [632, 784] };
-const caja = { x: 402, y: 708 }, estPos = { plancha: { x: 402, y: 300 }, pizzas: { x: 402, y: 415 }, cafeteria: { x: 402, y: 545 } }, puerta = { x: 362, y: 790 }, pasillo = 402;
-// Las mesas como están en el dibujo: dos hileras en zigzag y dos mesitas junto a las estaciones.
-const mesas = [[68, 318], [213, 329], [68, 407], [168, 431], [106, 501], [291, 511], [179, 628], [51, 706], [266, 718], [372, 271, 1], [376, 393, 1]].map(([x, y, chica], i) => ({ n: i + 1, x, y, chica }));
+// ---------- El local (según el dibujo de Dylan, en 760×1040): baños y sala del servidor arriba a la izquierda,
+// 3 estaciones y la caja por la derecha, 23 mesas en zigzag en el salón y la entrada abajo ----------
+const W = 760, H = 1040, EST = [['plancha', 'Estación 1'], ['pizzas', 'Estación 2'], ['cafeteria', 'Estación 3']];
+const ZONA = { plancha: [300, 480], pizzas: [480, 620], cafeteria: [620, 790], caja: [790, 1030] };
+const caja = { x: 540, y: 905 }, estPos = { plancha: { x: 540, y: 390 }, pizzas: { x: 540, y: 550 }, cafeteria: { x: 540, y: 705 } }, puerta = { x: 505, y: 1090 }, pasillo = 530;
+const mesas = []; for (let f = 0; f < 9; f++) for (const x of f % 2 ? [170, 330] : [90, 250, 410]) mesas.push({ n: mesas.length + 1, x, y: 340 + f * 76 });
 const M = n => mesas[n - 1];
-const gente = { g1: { x: 402, y: 610, rol: 'garzon', nombre: 'Garzón 1' }, g2: { x: 402, y: 250, rol: 'garzon', nombre: 'Garzón 2' }, caja: { x: 520, y: 708, rol: 'caja', nombre: 'Mostrador' }, c1: { x: 362, y: 830, rol: 'cliente', nombre: 'Clientes' }, c2: { x: 362, y: 830, rol: 'cliente', nombre: 'Clientes' } };
+const INICIO = { g1: { x: 530, y: 760 }, g2: { x: 530, y: 360 }, caja: { x: 650, y: 905 }, c1: { ...puerta }, c2: { ...puerta } };
+const gente = { g1: { rol: 'garzon', nombre: 'Garzón 1', img: 'garzon' }, g2: { rol: 'garzon', nombre: 'Garzón 2', img: 'garzona' }, caja: { rol: 'caja', nombre: 'Mostrador', img: 'cajera' }, c1: { rol: 'cliente', nombre: 'Clientes', img: 'pareja' }, c2: { rol: 'cliente', nombre: 'Cliente', img: 'abuelo' } };
+for (const k in INICIO) Object.assign(gente[k], INICIO[k]);
+const cocina = [{ x: 670, y: 390, img: 'cocinero' }, { x: 670, y: 550, img: 'cocinera' }, { x: 670, y: 705, img: 'cocinero' }];
+// ---------- La cámara: se gira arrastrando, se acerca pellizcando el trackpad y se mueve con dos dedos ----------
+const CAM0 = { gx: 50, gz: -26, z: 1.06, x: -55, y: 0 }; let camara = { ...CAM0 };
+const aplicarCamara = () => { const m = document.querySelector('.s3-mundo'); if (m) m.style.cssText = `--gx:${camara.gx}deg;--gz:${camara.gz}deg;--zoom:${camara.z};--px:${camara.x}px;--py:${camara.y}px`; };
+const zoom = (f) => { camara.z = Math.min(3.2, Math.max(0.55, camara.z * f)); aplicarCamara(); };
+addEventListener('wheel', e => { if (!e.target.closest?.('.sim-plano')) return; e.preventDefault(); if (e.ctrlKey) zoom(Math.exp(-e.deltaY * 0.012)); else { camara.x -= e.deltaX; camara.y -= e.deltaY; aplicarCamara(); } }, { passive: false });
+let gesto = 1; addEventListener('gesturestart', e => { if (e.target.closest?.('.sim-plano')) { e.preventDefault(); gesto = 1; } }); addEventListener('gesturechange', e => { if (e.target.closest?.('.sim-plano')) { e.preventDefault(); zoom(e.scale / gesto); gesto = e.scale; } });
+let arrastre = null;
+addEventListener('pointerdown', e => { if (e.target.closest?.('.sim-plano') && !e.target.closest('button')) { arrastre = { x: e.clientX, y: e.clientY, gx: camara.gx, gz: camara.gz }; document.documentElement.classList.add('girando'); } });
+addEventListener('pointermove', e => { if (!arrastre) return; camara.gz = arrastre.gz + (e.clientX - arrastre.x) * 0.35; camara.gx = Math.min(78, Math.max(18, arrastre.gx - (e.clientY - arrastre.y) * 0.25)); aplicarCamara(); });
+addEventListener('pointerup', () => { arrastre = null; document.documentElement.classList.remove('girando'); });
+// El tamaño de la escena se ajusta al recuadro: así cabe entero en un notebook y en un monitor grande.
+const ajustar = () => { const p = document.querySelector('.sim-plano'); if (p) document.documentElement.style.setProperty('--ajuste', Math.min(p.clientWidth / 1240, p.clientHeight / 1180).toFixed(3)); };
+addEventListener('resize', ajustar);
 const globo = {}, lleva = {}; let paso = { n: 0, t: 'Así funcionaría en su local', s: 'Haga clic en «Empezar» para ver la demostración.' }, corriendo = false, pausa = false, registro = [];
 
 // ---------- Caminar: por el pasillo entre las mesas y las estaciones, a paso tranquilo ----------
 const espera = ms => new Promise(r => { const fin = Date.now() + ms; (function tic() { if (!corriendo) return r(); if (pausa) return setTimeout(tic, 120); Date.now() >= fin ? r() : setTimeout(tic, 60); })(); });
 async function ir(k, a) {
   const p = gente[k], tramos = p.rol === 'garzon' && Math.abs(p.x - a.x) > 40 ? [{ x: pasillo, y: p.y }, { x: pasillo, y: a.y }, a] : [a];
-  for (const t of tramos) { const d = Math.hypot(t.x - p.x, t.y - p.y); if (d < 2) continue; p.x = t.x; p.y = t.y; p.ms = Math.max(350, d / 0.16); repintar(); await espera(p.ms + 80); }
+  for (const t of tramos) { const d = Math.hypot(t.x - p.x, t.y - p.y); if (d < 2) continue; p.mira = t.x < p.x - 2 ? -1 : t.x > p.x + 2 ? 1 : p.mira || 1; p.x = t.x; p.y = t.y; p.ms = Math.max(350, d / 0.15); p.camina = true; repintar(); await espera(p.ms + 80); } p.camina = false; repintar();
 }
 const dice = (k, t, ms = 2600) => { globo[k] = { t, id: Date.now() }; repintar(); setTimeout(() => { if (globo[k]?.t === t) { delete globo[k]; repintar(); } }, ms); };
 const narrar = (t, s) => { paso = { n: paso.n + 1, t, s }; repintar(); };
@@ -43,25 +58,25 @@ function contar(s, o) {
 // ---------- El guion: una mesa por QR, otra con garzón, una anulación y el cobro ----------
 const item = (lid, pid, v = '', nota = '') => ({ lid, pid, var: v, cant: 1, nota });
 async function guion() {
-  corriendo = true; T.reiniciar(); registro = []; Object.assign(gente.c1, { x: puerta.x, y: 830 }); Object.assign(gente.c2, { x: puerta.x, y: 830 }); Object.assign(gente.g1, { x: 402, y: 610 }); Object.assign(gente.g2, { x: 402, y: 250 }); paso.n = 0; repintar(); await espera(400);
-  narrar('Llega una familia', 'Se sientan en la mesa 6. Ahí encuentran la tarjeta con el código QR.'); await ir('c1', { x: M(6).x - 26, y: M(6).y + 40 }); await espera(900);
+  corriendo = true; T.reiniciar(); registro = []; for (const k in INICIO) Object.assign(gente[k], INICIO[k], { ms: 0 }); paso.n = 0; repintar(); await espera(400);
+  narrar('Llega una familia', 'Se sientan en la mesa 6. Ahí encuentran la tarjeta con el código QR.'); await ir('c1', { x: M(6).x - 15, y: M(6).y + 36 }); await espera(900);
   narrar('Piden con el celular', 'Escanean el QR. Lo primero que ven es la promo del día y la de la semana. Eligen y mandan el pedido.'); dice('c1', 'Promo del día: Pizza Napolitana familiar', 3000); await espera(3200);
   const p1 = T.emitir('pedido', { canal: 'qr', mesa: 6, items: [item('a', 'sandwich.el-guameco', '', 'Sin mayo'), item('b', 'pizzas.napolitana', 'Familiar'), item('c', 'cafeteria.jugos-naturales')] }); sonar.enviar(); await espera(500);
   narrar('Cada estación imprime lo suyo', 'En sándwiches se imprime el Guameco. En pizzas sale la pizza y en bebidas, el jugo.'); await espera(4200);
   dice('g1', 'Mesa 6 pidió por QR'); await espera(2200);
-  narrar('El garzón atiende la mesa 7', 'Anota el pedido en su celular. Cada estación recibe su parte.'); await ir('c2', { x: M(7).x - 26, y: M(7).y + 40 }); await ir('g2', { x: M(7).x + 42, y: M(7).y }); dice('g2', 'Mesa 7: dos tés y un kuchen'); await espera(1400);
+  narrar('El garzón atiende la mesa 7', 'Anota el pedido en su celular. Cada estación recibe su parte.'); await ir('c2', { x: M(7).x - 15, y: M(7).y + 36 }); await ir('g2', { x: M(7).x + 50, y: M(7).y }); dice('g2', 'Mesa 7: dos tés y un kuchen'); await espera(1400);
   const p2 = T.emitir('pedido', { canal: 'mesa', mesa: 7, por: 'Garzón 2', items: [item('d', 'cafeteria.te'), item('e', 'cafeteria.te'), item('f', 'reposteria.kuchen-nuez', 'Trozo')] }); sonar.enviar(); await espera(2600);
   narrar('Bebidas termina primero', 'En la estación de bebidas marcan «listo». Al garzón le suena el celular con la mesa exacta.'); T.emitir('estacion', { pedido: p1.id, est: 'cafeteria', a: 'lista' }); sonar.listo(); dice('g1', '¡Jugo listo para la mesa 6!', 3200); await espera(1600);
-  await ir('g1', { x: estPos.cafeteria.x, y: estPos.cafeteria.y }); lleva.g1 = 'jugo'; repintar(); await ir('g1', { x: M(6).x + 42, y: M(6).y }); T.emitir('estacion', { pedido: p1.id, est: 'cafeteria', a: 'entregada' }); delete lleva.g1; repintar(); await espera(900);
+  await ir('g1', { x: estPos.cafeteria.x, y: estPos.cafeteria.y }); lleva.g1 = 'jugo'; repintar(); await ir('g1', { x: M(6).x + 50, y: M(6).y }); T.emitir('estacion', { pedido: p1.id, est: 'cafeteria', a: 'entregada' }); delete lleva.g1; repintar(); await espera(900);
   narrar('Hay un té de más', 'El garzón pide anular un té de la mesa 7. En la caja deciden si lo anulan.'); dice('g2', 'Pedí anular un té'); T.emitir('pedirAnular', { pedido: p2.id, lid: 'e', por: 'Garzón 2' }); await espera(2400);
   dice('caja', 'Anulo un té. Se pidió dos veces.', 3000); await espera(1400); T.emitir('quitar', { pedido: p2.id, lid: 'e', por: 'Mostrador', motivo: 'Se pidió dos veces' }); sonar.quitar();
   narrar('Queda registrado', 'En su celular ustedes ven quién pidió anular el té, quién lo anuló, a qué hora y por qué.'); await espera(4400);
   narrar('Salen la pizza y el sándwich', 'Cada estación marca lo suyo. Cuando está todo, al garzón le avisa y lo lleva a la mesa 6.'); T.emitir('estacion', { pedido: p1.id, est: 'pizzas', a: 'lista' }); await espera(900); T.emitir('estacion', { pedido: p1.id, est: 'plancha', a: 'lista' }); sonar.listo(); dice('g1', '¡Mesa 6 lista!'); await espera(1000);
-  await ir('g1', { x: estPos.pizzas.x, y: estPos.pizzas.y }); await ir('g1', { x: estPos.plancha.x, y: estPos.plancha.y }); lleva.g1 = 'pizza'; repintar(); await ir('g1', { x: M(6).x + 42, y: M(6).y });
+  await ir('g1', { x: estPos.pizzas.x, y: estPos.pizzas.y }); await ir('g1', { x: estPos.plancha.x, y: estPos.plancha.y }); lleva.g1 = 'pizza'; repintar(); await ir('g1', { x: M(6).x + 50, y: M(6).y });
   for (const e of ['pizzas', 'plancha']) T.emitir('estacion', { pedido: p1.id, est: e, a: 'entregada' }); delete lleva.g1; repintar(); await espera(1800);
   narrar('Piden la cuenta desde el celular', 'Sin levantar la mano. La caja marca el pago y la mesa queda libre. La boleta sigue en su sistema de siempre.'); T.emitir('aviso', { mesa: 6, tipo: 'cuenta', medio: 'tarjeta', partes: 1 }); sonar.llamado(); dice('c1', 'La cuenta, con tarjeta'); await espera(2400);
-  const c = T.s.cuentas[T.s.mesas[6].cuenta]; await ir('g1', { x: caja.x, y: caja.y - 30 }); dice('caja', 'Cobrado con tarjeta'); T.emitir('pagar', { cuenta: c.id, propina: 0, partes: 1, parte: 1, pagos: [{ medio: 'tarjeta', monto: totales(T.s, c).falta}] }); sonar.pagado(); await espera(1400);
-  await ir('c1', { x: puerta.x, y: 830 }); narrar('Así se atendieron las dos mesas', 'Haga clic en «Ver de nuevo» para repetir la demostración.'); corriendo = false; repintar();
+  const c = T.s.cuentas[T.s.mesas[6].cuenta]; await ir('g1', { ...caja }); dice('caja', 'Cobrado con tarjeta'); T.emitir('pagar', { cuenta: c.id, propina: 0, partes: 1, parte: 1, pagos: [{ medio: 'tarjeta', monto: totales(T.s, c).falta}] }); sonar.pagado(); await espera(1400);
+  await ir('c1', { ...puerta }); narrar('Así se atendieron las dos mesas', 'Haga clic en «Ver de nuevo» para repetir la demostración.'); corriendo = false; repintar();
 }
 
 // ---------- El dibujo ----------
@@ -69,25 +84,32 @@ const est = (s, id) => { const cs = comandas(s, id).filter(c => c.items.some(i =
 // ---------- El local en 3D: piso inclinado, muebles con volumen y personas de pie mirando a la cámara ----------
 const px = (x, y) => `left:${(x / W) * 100}%;top:${(y / H) * 100}%`;
 const rect = (x1, y1, x2, y2) => `left:${(x1 / W) * 100}%;top:${(y1 / H) * 100}%;width:${((x2 - x1) / W) * 100}%;height:${((y2 - y1) / H) * 100}%`;
-// Una caja con volumen: la tapa a la altura h y los cuatro costados de pie.
-const caja3 = (x1, y1, x2, y2, h, clase, dentro = '', k = '') => `<div class="b3 ${clase}" style="${rect(x1, y1, x2, y2)};--h:${h}px" ${k ? `data-k="${k}"` : ''}><i class="b3-n"></i><i class="b3-o"></i><i class="b3-e"></i><i class="b3-s"></i><div class="b3-tapa">${dentro}</div></div>`;
+// Una caja con volumen: la tapa a la altura h y los cuatro costados de pie. z la levanta del piso (un monitor sobre el escritorio).
+const caja3 = (x1, y1, x2, y2, h, clase, dentro = '', k = '', z = 0) => `<div class="b3 ${clase}" style="${rect(x1, y1, x2, y2)};--h:${h}px${z ? `;transform:translateZ(${z}px)` : ''}" ${k ? `data-k="${k}"` : ''}><i class="b3-n"></i><i class="b3-o"></i><i class="b3-e"></i><i class="b3-s"></i><div class="b3-tapa">${dentro}</div></div>`;
 const cartel = (x, y, html, clase = '', k = '') => `<div class="s3-parado ${clase}" style="${px(x, y)}" ${k ? `data-k="${k}"` : ''}><div class="s3-parado__cara">${html}</div></div>`;
+const sombra = (x, y, r = 22) => `<i class="s3-sombra" style="${px(x, y)};--r:${r}px"></i>`;
+const figura = (k, p) => `${sombra(p.x, p.y, 20)}<div class="s3-parado s3-persona es-${p.rol || 'cocina'} ${p.y > 1045 ? 'es-fuera' : ''} ${p.camina ? 'es-camina' : ''} ${p.mira < 0 ? 'es-izq' : ''}" style="${px(p.x, p.y)};transition-duration:${p.ms || 0}ms" data-k="p${k}"><div class="s3-parado__cara"><img class="s3-sprite" src="local/img/gente/${lleva[k] && p.rol === 'garzon' ? 'bandeja' : p.img}.webp" alt="" draggable="false">${p.rol === 'garzon' ? `<b class="s3-chapa">${p.nombre.slice(-1)}</b>` : ''}</div></div>`;
 // Mesas negras con sillas rojas y negras, como en las fotos del local.
-const sillas = m => (m.chica ? [[-30, 0], [30, 0]] : [[-15, -34], [15, -34], [-15, 34], [15, 34]]).map(([dx, dy], i) => caja3(m.x + dx - 8, m.y + dy - 7, m.x + dx + 8, m.y + dy + 7, 20, 's3-silla ' + ((i + m.n) % 2 ? 's3-silla--roja' : ''))).join('');
+const sillas = m => [[-15, -32, -1], [15, -32, -1], [-15, 32, 1], [15, 32, 1]].map(([dx, dy, lado], i) => { const x = m.x + dx, y = m.y + dy, c = 's3-silla ' + ((i + m.n) % 2 ? 's3-silla--roja' : ''); return caja3(x - 9, y - 8, x + 9, y + 8, 4, c, '', '', 16) + caja3(x - 1, y - 1, x + 1, y + 1, 16, 's3-pata') + caja3(x - 9, lado < 0 ? y - 10 : y + 7, x + 9, lado < 0 ? y - 7 : y + 10, 20, c, '', '', 16); }).join('');
 function plano(s) {
-  const pend = anulacionesPendientes(s).length;
-  return `<div class="sim-plano"><div class="s3-mundo" role="img" aria-label="El local en 3D, visto desde arriba">
-  <div class="s3-piso"></div>
-  ${caja3(0, 0, 362, 10, 92, 's3-muro')}${caja3(476, 0, 600, 10, 92, 's3-muro')}${caja3(0, 0, 10, 800, 92, 's3-muro')}${caja3(590, 0, 600, 800, 92, 's3-muro')}${caja3(0, 790, 330, 800, 30, 's3-muro s3-muro--frente')}<div class="s3-letrero" style="${rect(40, 772, 300, 801)}"><span>Dulce &amp; Salado</span></div>${caja3(396, 790, 600, 800, 30, 's3-muro s3-muro--frente')}${caja3(300, 786, 330, 804, 92, 's3-pilar-piedra')}
-  ${[120, 300, 480, 660].map(y => caja3(10, y, 22, y + 16, 92, 's3-pilar')).join('')}${caja3(12, 560, 40, 600, 80, 's3-refri', '<i></i>')}${caja3(12, 604, 40, 644, 80, 's3-refri', '<i></i>')}
-  <div class="s3-terraza" style="${rect(0, 800, 600, 900)}"></div><div class="s3-quitasol" style="${px(70, 860)}"></div><div class="s3-quitasol" style="${px(170, 860)}"></div>
-  ${caja3(30, 18, 312, 168, 64, 's3-sala', '<b>Baños</b>')}${caja3(30, 168, 312, 222, 46, 's3-sala s3-sala--pc', '<b>Computador · boleta (SII)</b>')}
-  <div class="zona-personal" style="${rect(420, 0, 600, 230)}"></div>${cartel(470, 70, 'Pasillo del personal', 's3-cartel s3-cartel--chico')}${cartel(362, 790, 'Entrada', 's3-cartel')}
-  ${EST.map(([id, t]) => { const e = est(s, id), [y1, y2] = ZONA[id], imp = Array.from({ length: Math.min(e.espera, 3) }, (_, i) => `<i class="s3-papel" style="--i:${i}"></i>`).join(''); return `<div class="zona-est ${e.listas ? 'es-lista' : ''}" style="${rect(420, y1, 600, y2)}"></div>${caja3(424, y1 + 10, 458, y2 - 10, 34, 's3-meson ' + (e.listas ? 'es-lista' : ''), '', 'm' + id)}${caja3(470, (y1 + y2) / 2 - 14, 500, (y1 + y2) / 2 + 14, 52, 's3-impresora', imp, 'i' + id)}${cartel(540, (y1 + y2) / 2 + 18, `<b>${t}</b><small>${esc(L.estaciones.find(x => x.id === id).nombre)}</small>${e.listas ? `<em class="ok">${ico('check', 'ico--s')}Lista</em>` : e.espera ? `<em>${e.espera} en cola</em>` : ''}`, 's3-cartel s3-cartel--est', 'c' + id)}`; }).join('')}
-  <div class="zona-est zona-caja ${pend ? 'es-alerta' : ''}" style="${rect(420, ZONA.caja[0], 600, ZONA.caja[1])}"></div>${caja3(424, 646, 458, 772, 40, 's3-meson s3-meson--caja')}${cartel(540, 742, `<b>Caja</b><small>Mostrador</small>${pend ? `<em class="mal">${ico('alerta', 'ico--s')}Piden anular</em>` : ''}`, 's3-cartel s3-cartel--est', 'ccaja')}
-  ${mesas.map(m => { const v = vistaMesa(s, m.n), w = m.chica ? 17 : 30, d = m.chica ? 17 : 20, t = d; return sillas(m) + caja3(m.x - w, m.y - d, m.x + w, m.y + d, 30, `s3-mesa es-${v.estado}`, '', 's3-mesa' + m.n) + cartel(m.x, m.y, `<b class="num">${m.n}</b>${v.total ? `<small class="num">${clp(v.total)}</small>` : ''}`, `s3-cartel s3-cartel--mesa es-${v.estado}`, 'n' + m.n); }).join('')}
-  ${Object.entries(gente).map(([k, p]) => `<div class="s3-parado s3-persona es-${p.rol} ${p.y > 792 ? 'es-fuera' : ''}" style="${px(p.x, p.y)};transition-duration:${p.ms || 0}ms" data-k="p${k}"><div class="s3-parado__cara"><span class="s3-persona__cabeza"></span><span class="s3-persona__cuerpo">${p.rol === 'garzon' ? p.nombre.slice(-1) : ''}</span>${lleva[k] ? '<i class="s3-persona__plato"></i>' : ''}</div></div>`).join('')}
-  </div><div class="sim-globos" aria-live="polite">${Object.entries(globo).map(([k, g]) => `<p class="sim-globo" data-k="g${g.id}" data-de="${k}">${gente[k].rol === 'garzon' ? ico('celular', 'ico--s') : ''}${esc(g.t)}</p>`).join('')}</div></div>`;
+  const pend = anulacionesPendientes(s).length, c = camara;
+  return `<div class="sim-plano" data-k="plano"><div class="s3-mundo" role="img" aria-label="El local en 3D. Arrastre para girar, pellizque para acercar." style="--gx:${c.gx}deg;--gz:${c.gz}deg;--zoom:${c.z};--px:${c.x}px;--py:${c.y}px">
+  <div class="s3-piso"></div><div class="s3-terraza" style="${rect(0, 1040, 760, 1170)}"></div>
+  ${caja3(0, 0, 600, 10, 96, 's3-muro')}${caja3(700, 0, 760, 10, 96, 's3-muro')}${caja3(0, 0, 10, 1040, 96, 's3-muro')}${caja3(750, 0, 760, 1040, 96, 's3-muro')}
+  ${caja3(0, 1030, 470, 1040, 34, 's3-muro s3-muro--frente')}${caja3(540, 1030, 760, 1040, 34, 's3-muro s3-muro--frente')}<div class="s3-letrero" style="${rect(60, 1006, 440, 1041)}"><span>Dulce &amp; Salado</span></div>${caja3(440, 1026, 470, 1046, 96, 's3-pilar-piedra')}
+  ${[140, 360, 580, 800].map(y => caja3(10, y, 24, y + 18, 96, 's3-pilar')).join('')}${caja3(12, 860, 44, 906, 84, 's3-refri', '<i></i>')}${caja3(12, 910, 44, 956, 84, 's3-refri', '<i></i>')}
+  ${[[80, 1110], [230, 1110], [380, 1110]].map(([x, y]) => `${caja3(x - 22, y - 22, x + 22, y + 22, 26, 's3-mesa-terraza')}<div class="s3-quitasol" style="${px(x, y)}"></div>`).join('')}
+  ${caja3(20, 20, 400, 190, 74, 's3-sala', '<b>Baños</b>')}
+  <div class="s3-piso-pc" style="${rect(20, 190, 400, 290)}"></div>${caja3(20, 284, 280, 290, 50, 's3-tabique')}${caja3(340, 284, 400, 290, 50, 's3-tabique')}${caja3(394, 190, 400, 290, 50, 's3-tabique')}
+  ${caja3(40, 205, 170, 240, 30, 's3-escritorio')}${caja3(85, 209, 125, 213, 30, 's3-monitor', '', '', 30)}${caja3(72, 222, 138, 232, 2, 's3-teclado', '', '', 30)}${caja3(178, 208, 196, 238, 42, 's3-torre', '<i></i>')}${caja3(95, 248, 115, 266, 22, 's3-silla')}${caja3(320, 200, 384, 236, 88, 's3-rack', '<i></i>')}
+  ${cartel(210, 270, '<b>Sala del servidor</b><small>PC con la boleta (SII)</small>', 's3-cartel s3-cartel--chico')}
+  <div class="s3-zona-personal" style="${rect(560, 0, 760, 300)}"></div>${cartel(650, 120, 'Pasillo del personal', 's3-cartel s3-cartel--chico')}${cartel(505, 1040, 'Entrada', 's3-cartel')}
+  ${EST.map(([id, t]) => { const e = est(s, id), [y1, y2] = ZONA[id], m = (y1 + y2) / 2, imp = Array.from({ length: Math.min(e.espera, 3) }, (_, i) => `<i class="s3-papel" style="--i:${i}"></i>`).join(''); return `<div class="s3-zona-est ${e.listas ? 'es-lista' : ''}" style="${rect(560, y1, 750, y2)}"></div>${caja3(564, y1 + 12, 602, y2 - 12, 38, 's3-meson ' + (e.listas ? 'es-lista' : ''), '', 'm' + id)}${caja3(570, m - 16, 596, m + 16, 22, 's3-impresora', imp, 'i' + id, 38)}${cartel(700, m + 40, `<b>${t}</b><small>${esc(L.estaciones.find(x => x.id === id).nombre)}</small>${e.listas ? `<em class="ok">${ico('check', 'ico--s')}Lista</em>` : e.espera ? `<em>${e.espera} en cola</em>` : ''}`, 's3-cartel s3-cartel--est', 'c' + id)}`; }).join('')}
+  <div class="s3-zona-est s3-zona-caja ${pend ? 'es-alerta' : ''}" style="${rect(560, ZONA.caja[0], 750, ZONA.caja[1])}"></div>${caja3(564, 820, 602, 1000, 42, 's3-meson s3-meson--caja')}${caja3(572, 880, 596, 906, 14, 's3-pos', '', '', 42)}${cartel(700, 990, `<b>Caja</b><small>Mostrador</small>${pend ? `<em class="mal">${ico('alerta', 'ico--s')}Piden anular</em>` : ''}`, 's3-cartel s3-cartel--est', 'ccaja')}
+  ${mesas.map(m => { const v = vistaMesa(s, m.n); return sombra(m.x, m.y, 40) + sillas(m) + caja3(m.x - 4, m.y - 4, m.x + 4, m.y + 4, 28, 's3-pata') + caja3(m.x - 14, m.y - 10, m.x + 14, m.y + 10, 2, 's3-pata') + caja3(m.x - 30, m.y - 20, m.x + 30, m.y + 20, 4, `s3-mesa es-${v.estado}`, '', 's3-mesa' + m.n, 28) + cartel(m.x, m.y, `<b class="num">${m.n}</b>${v.total ? `<small class="num">${clp(v.total)}</small>` : ''}`, `s3-cartel s3-cartel--mesa es-${v.estado}`, 'n' + m.n); }).join('')}
+  ${cocina.map((p, i) => figura('k' + i, p)).join('')}${Object.entries(gente).map(([k, p]) => figura(k, p)).join('')}
+  </div><div class="sim-globos" aria-live="polite">${Object.entries(globo).map(([k, g]) => `<p class="sim-globo" data-k="g${g.id}" data-de="${k}">${gente[k].rol === 'garzon' ? ico('celular', 'ico--s') : ''}${esc(g.t)}</p>`).join('')}</div>
+  <div class="sim-camara"><button type="button" data-a="acercar" aria-label="Acercar">${ico('mas')}</button><button type="button" data-a="alejar" aria-label="Alejar">${ico('menos')}</button><button type="button" data-a="centrar" aria-label="Volver a la vista inicial">${ico('reiniciar')}</button></div><p class="sim-ayuda">Arrastre para girar · pellizque para acercar · dos dedos para mover</p></div>`;
 }
 function vista() {
   T ||= P.T; const s = T.s;
@@ -100,9 +122,9 @@ function vista() {
 }
 
 // Los globos van en una capa plana sobre la escena y siguen la cabeza de cada persona, también mientras camina.
-(function seguir() { const pl = document.querySelector('.sim-plano'); if (pl) { const b = pl.getBoundingClientRect(); for (const g of document.querySelectorAll('.sim-globo[data-de]')) { const c = document.querySelector(`[data-k="p${g.dataset.de}"] .s3-persona__cabeza`)?.getBoundingClientRect(); if (c) { const m = g.offsetWidth / 2 + 10; g.style.left = Math.min(b.width - m, Math.max(m, c.left + c.width / 2 - b.left)) + 'px'; g.style.top = c.top - b.top - 8 + 'px'; } } } requestAnimationFrame(seguir); })();
+(function seguir() { ajustar(); const pl = document.querySelector('.sim-plano'); if (pl) { const b = pl.getBoundingClientRect(); for (const g of document.querySelectorAll('.sim-globo[data-de]')) { const c = document.querySelector(`[data-k="p${g.dataset.de}"] .s3-sprite`)?.getBoundingClientRect(); if (c) { const m = g.offsetWidth / 2 + 10; g.style.left = Math.min(b.width - m, Math.max(m, c.left + c.width / 2 - b.left)) + 'px'; g.style.top = c.top - b.top - 8 + 'px'; } } } requestAnimationFrame(seguir); })();
 arrancar('simulador', {
   vista,
-  hechos: { empezar() { if (!corriendo) guion(); }, pausa() { pausa = !pausa; repintar(); } },
+  hechos: { empezar() { if (!corriendo) guion(); }, acercar() { zoom(1.25); }, alejar() { zoom(0.8); }, centrar() { camara = { ...CAM0 }; aplicarCamara(); }, pausa() { pausa = !pausa; repintar(); } },
   alCambiar(s, qq) { for (const o of qq.nuevos || []) { const c = contar(s, o); if (c) registro.push({ id: o.id, h: hora(o.ms), i: c[0], t: c[1] }); } },
 });
