@@ -40,8 +40,14 @@
 .sim-etq b { display: block; font-size: 15px; } .sim-etq small { display: block; font-size: 12px; color: #5c574f; }
 .sim-etq em { display: inline-flex; align-items: center; gap: 3px; margin-top: 3px; padding: 2px 8px; border-radius: 9px; font-style: normal; font-weight: 700; font-size: 12px; background: var(--marca); color: #1a1917; } .sim-etq em.ok { background: var(--exito); color: #fff; } .sim-etq em.mal { background: var(--alerta); color: #fff; } .sim-etq em .ico { width: 12px; height: 12px; }
 .sim-etq--chico { font-size: 12px; } .sim-etq--chico b { font-size: 13px; }
-.sim-etq--mesa { padding: 2px 9px; border-radius: 9px; background: #fffdf8; box-shadow: 0 1px 4px #0000002e, inset 0 0 0 2px transparent; transition: box-shadow 300ms; } .sim-etq--mesa b { font-size: 16px; } .sim-etq--mesa small { font-size: 11px; font-weight: 700; color: #1a1917; }
+.sim-etq--mesa { padding: 1px 6px; border-radius: 7px; background: #fffdf8; box-shadow: 0 1px 4px #0000002e, inset 0 0 0 2px transparent; transition: box-shadow 300ms; } .sim-etq--mesa b { font-size: 12px; line-height: 1.1; } .sim-etq--mesa small { font-size: 9px; font-weight: 700; color: #1a1917; }
 .sim-etq--mesa.es-libre { background: #fffdf8b8; } .sim-etq--mesa.es-libre b { color: #8d877d; }
 .sim-etq--mesa.es-ocupada { box-shadow: 0 1px 4px #0000002e, inset 0 0 0 2px var(--marca); } .sim-etq--mesa.es-listo { box-shadow: 0 1px 4px #0000002e, inset 0 0 0 2px var(--exito); } .sim-etq--mesa.es-cuenta, .sim-etq--mesa.es-llamando { box-shadow: 0 1px 4px #0000002e, inset 0 0 0 2px var(--alerta); }
 .sim-chapa { position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--marca); color: #1a1917; font-size: 13px; font-weight: 800; box-shadow: 0 0 0 2px #fff, 0 2px 4px #0004; will-change: transform; }
 .sim-globos .sim-globo { z-index: 2; }
+.sim-chapa--yo { width: auto; height: 20px; padding: 0 7px; border-radius: 10px; background: #1a1917; color: #fff; font-size: 11px; }
+/* En vivo: los QR para que el visitante pida desde su celular y vea la app del garzón */
+.sim-vivo { padding: 16px 18px; border-radius: var(--r-5); background: var(--superficie, #fff); box-shadow: var(--sombra-1); } .sim-vivo h3 { font-size: var(--t-m); font-weight: var(--peso-fuerte); } .sim-vivo p { margin-top: 4px; font-size: var(--t-s); color: var(--texto-2); line-height: 1.35; }
+.sim-vivo__qrs { display: flex; gap: 12px; margin-top: 12px; align-items: flex-start; }
+.sim-qr { display: grid; justify-items: center; gap: 6px; padding: 8px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px #0000001a; transition: transform 200ms var(--resorte-suave, ease); } .sim-qr svg { width: 96px; height: 96px; display: block; } .sim-qr span { font-size: var(--t-xs); font-weight: var(--peso-fuerte); color: #1a1917; }
+.sim-qr.es-grande svg { width: 230px; height: 230px; } .sim-qr:active { transform: scale(0.97); }

@@ -44,7 +44,7 @@ export default {
   qrDirecto: true, // el pedido del QR va directo a cocina; el dueño puede pedir que el garzón lo apruebe antes
   acompana: 'cafeteria', // lo que conviene ofrecer con cada pedido
   // El simulador 3D (simulador.html): qué mesas usa el guion y qué piden. Si falta, elige solo desde la carta.
-  simulador: { mesas: [6, 7], promo: 'Promo del día: Pizza Napolitana familiar', qr: [['sandwich.el-guameco', '', 'Sin mayo'], ['pizzas.napolitana', 'Familiar', ''], ['cafeteria.jugos-naturales', '', '']], garzon: [['cafeteria.te', ''], ['cafeteria.te', ''], ['reposteria.kuchen-nuez', 'Trozo']] },
+  simulador: { anexo: { x2: 560, fondo: 150, mesas: 3 }, vivo: 20, mesas: [15, 7], promo: 'Promo del día: Pizza Napolitana familiar', qr: [['sandwich.el-guameco', '', 'Sin mayo'], ['pizzas.napolitana', 'Familiar', ''], ['cafeteria.jugos-naturales', '', '']], garzon: [['cafeteria.te', ''], ['cafeteria.te', ''], ['reposteria.kuchen-nuez', 'Trozo']] },
   fondoCaja: 50000, // ejemplo
   gastosRapidos: ['Pan', 'Verduras', 'Gas', 'Aseo', 'Transporte'],
   // Promo de EJEMPLO: la real la pone el dueño desde su pantalla.
@@ -57,6 +57,11 @@ export default {
     { mesa: 4, min: 9, items: [['pizzas.mexicana', 'Mediana', 1], ['cafeteria.bebidas-variedades-350-cc', '', 2, '', true]] },
     { mesa: 9, min: 18, listo: true, items: [['completos.italiano', '', 2], ['cafeteria.te', '', 2], ['reposteria.kuchen-nuez', 'Trozo', 1]] },
     { mesa: 11, min: 3, items: [['sandwich.subterra', '', 1, 'Sin ají'], ['hamburguesas.baldomero-lillo', '', 1], ['cafeteria.capuchino-grande', '', 1]] },
+    { mesa: 13, min: 22, listo: true, items: [['lomitos.italiano', '', 2], ['cafeteria.bebidas-variedades-350-cc', '', 2]] },
+    { mesa: 16, min: 6, items: [['completos.italiano', '', 3], ['cafeteria.jugos-naturales', '', 3]] },
+    { mesa: 12, min: 14, items: [['pizzas.pollo-barbecue', 'Familiar', 1], ['cafeteria.bebidas-variedades-350-cc', '', 3]] },
+    { mesa: 17, min: 27, listo: true, items: [['cafeteria.capuchino-chico', '', 2], ['reposteria.kuchen-frambuesa', 'Trozo', 2]] },
+    { mesa: 22, min: 11, items: [['hamburguesas.dulce-y-salado', '', 2], ['cafeteria.batidos-de-frutas', '', 2]] },
   ],
   // Ventas INVENTADAS para que el reporte tenga forma. La pantalla lo dice.
   ejemplo: { cuentas: 58, semilla: 549, respuestas: [42, 65, 38, 51, 74, 47],

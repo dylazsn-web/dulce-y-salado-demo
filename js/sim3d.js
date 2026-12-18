@@ -7,7 +7,7 @@ const S = 1 / 40;
 const ROJO = 0xc4161c, ROJO_OSC = 0xa30f15, BLANCO = 0xf7f4ef, NEGRO = 0x1d1d1f;
 
 export async function montar(host, P) {
-  const { W, H } = P, X = x => (x - W / 2) * S, Z = y => (y - H / 2) * S;
+  const { W, H } = P, A = P.anexo, F = A ? A.fondo : 0, X = x => (x - W / 2) * S, Z = y => (y - H / 2) * S;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -56,29 +56,40 @@ export async function montar(host, P) {
 
   // ---------- El terreno: una maqueta flotando, con el local y la terraza ----------
   const piso = tex(512, 512, (g, w) => { const t = w / 4; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = 236 - ((i * 7 + j * 13) % 5) * 2; g.fillStyle = `rgb(${v},${v - 6},${v - 16})`; g.fillRect(i * t, j * t, t, t); } g.strokeStyle = '#d4cab9'; g.lineWidth = 3; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * t, 0); g.lineTo(i * t, w); g.moveTo(0, i * t); g.lineTo(w, i * t); g.stroke(); } }, [W * S / 5, H * S / 5]);
-  caja(-30, -30, W + 30, H + 180, 0.5, mat(0xcfc6b8), -0.5); // la base de la maqueta
+  caja(-30, -30, W + 30, H + F + 180, 0.5, mat(0xcfc6b8), -0.5); // la base de la maqueta
   suelo(0, 0, W, H, new THREE.MeshStandardMaterial({ map: piso, roughness: 0.6 }), 0.002);
   const vereda = tex(256, 256, (g, w) => { g.fillStyle = '#d9d0c2'; g.fillRect(0, 0, w, w); g.strokeStyle = '#c7bcab'; g.lineWidth = 4; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * w / 4, 0); g.lineTo(i * w / 4, w); g.stroke(); } }, [8, 1.5]);
-  suelo(-30, H, W + 30, H + 180, new THREE.MeshStandardMaterial({ map: vereda, roughness: 0.9 }), 0.001);
+  suelo(-30, H, W + 30, H + F + 180, new THREE.MeshStandardMaterial({ map: vereda, roughness: 0.9 }), 0.001);
 
   // ---------- Muros: rojos abajo y blancos arriba, como el local. Los que tapan la vista se bajan solos ----------
   const muros = [];
   function muro(x1, y1, x2, y2, nx, nz, alto = 2.7) { const g = new THREE.Group(); caja(x1, y1, x2, y2, 1.1, mat(ROJO, { roughness: 0.55 }), 0, g); caja(x1, y1, x2, y2, alto - 1.1, mat(BLANCO), 1.1, g); scene.add(g); muros.push({ g, n: new THREE.Vector3(nx, 0, nz), alto: 1 }); }
   muro(0, -10, 780, 0, 0, -1); muro(900, -10, W, 0, 0, -1); muro(-10, -10, 0, H, -1, 0); muro(W, -10, W + 10, H, 1, 0);
-  // La fachada: zócalo rojo, vidrios y la viga con el letrero
-  for (const [a, b] of [[0, 620], [700, W]]) caja(a, H, b, H + 10, 0.8, mat(ROJO, { roughness: 0.55 }));
+  // La fachada. Con anexo: el frente de la izquierda sobresale (con mesas y su letrero) y la entrada queda atrás, bajo un toldo con reja.
   const vidrio = new THREE.MeshStandardMaterial({ color: 0xcfe8f2, transparent: true, opacity: 0.16, roughness: 0.1, depthWrite: false });
-  for (const [a, b] of [[0, 590], [700, W]]) caja(a, H + 3, b, H + 7, 1.9, vidrio, 0.8, scene, false);
-  caja(590, H - 4, 622, H + 14, 2.7, mat(0x8b7d6e, { roughness: 0.95 })); // el pilar de piedra
-  const viga = caja(0, H - 2, W, H + 12, 0.42, mat(ROJO, { roughness: 0.5 }), 2.7);
+  const frente = (x1, x2, y, conLetrero) => { // zócalo rojo, vidrios, viga y (si va) el letrero
+    caja(x1, y, x2, y + 10, 0.8, mat(ROJO, { roughness: 0.55 })); caja(x1, y + 3, x2, y + 7, 1.9, vidrio, 0.8, scene, false); caja(x1, y - 2, x2, y + 12, 0.42, mat(ROJO, { roughness: 0.5 }), 2.7);
+    if (conLetrero) { const ancho = Math.min(12, (x2 - x1) * S * 0.92), m = new THREE.Mesh(new THREE.PlaneGeometry(ancho, ancho / 8), new THREE.MeshBasicMaterial({ map: letrero, toneMapped: false })); m.position.set(X((x1 + x2) / 2), 2.9, Z(y + 13)); scene.add(m); }
+  };
   const letrero = tex(1024, 128, (g, w, h) => { g.fillStyle = '#c4161c'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = 'italic 700 84px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#0005'; g.shadowBlur = 6; g.fillText(P.nombre || '', w / 2, h / 2 + 4); });
-  const cartelFrente = new THREE.Mesh(new THREE.PlaneGeometry(12, 1.5), new THREE.MeshBasicMaterial({ map: letrero, toneMapped: false })); cartelFrente.position.set(X(330), 3.1, Z(H + 13)); scene.add(cartelFrente);
+  if (A) {
+    suelo(0, H, A.x2, H + F, new THREE.MeshStandardMaterial({ map: piso, roughness: 0.6 }), 0.003);
+    muro(-10, H, 0, H + F, -1, 0); muro(A.x2, H, A.x2 + 10, H + F, 1, 0);
+    frente(0, A.x2 + 10, H + F, true); frente(A.x2 + 10, 620, H, false); frente(700, W, H, false);
+    caja(590, H - 4, 622, H + 14, 2.7, mat(0x8b7d6e, { roughness: 0.95 })); // el pilar de piedra junto a la puerta
+    // el toldo sobre la entrada y la reja de palos con su portón
+    const toldo = caja(A.x2 + 10, H + 10, W, H + 110, 0.06, mat(0x8d9096, { roughness: 0.5, metalness: 0.3 }), 2.35); toldo.rotation.x = -0.12;
+    for (const [a, b] of [[A.x2 + 10, 620], [700, W]]) { for (let x = a + 4; x < b; x += 9) caja(x, H + 106, x + 5, H + 112, 1.25, mat(0x6b4a33, { roughness: 0.8 })); caja(a, H + 105, b, H + 113, 0.06, mat(0x2a2a2c), 1.25); }
+    for (const x of [810, 925]) { cilindro(0.38, 0.38, 0.04, mat(0xc9cdd2, { metalness: 0.3, roughness: 0.4 }), x, H + 55, 0.55); cilindro(0.04, 0.04, 0.55, mat(0x8d9197), x, H + 55); for (const dx of [-26, 26]) poner('chair_A', x + dx, H + 55, { s: 0.55, giro: dx < 0 ? Math.PI / 2 : -Math.PI / 2, color: 0x9aa0a6 }); }
+  } else {
+    frente(0, 620, H, true); frente(700, W, H, false); caja(590, H - 4, 622, H + 14, 2.7, mat(0x8b7d6e, { roughness: 0.95 }));
+  }
   // Pilares rojos y refrigeradores de bebidas en el muro izquierdo
   for (let y = 180; y < H - 300; y += 290) caja(0, y, 16, y + 18, 2.7, mat(ROJO, { roughness: 0.5 }));
   for (const y of [H - 240, H - 188]) { caja(4, y, 40, y + 48, 2.05, mat(ROJO, { roughness: 0.4 })); caja(39, y + 5, 41, y + 43, 1.5, plano(0xbfe6f5), 0.3, scene, false); for (let i = 0; i < 4; i++) caja(30, y + 8, 38, y + 40, 0.03, mat(0xdddddd), 0.42 + i * 0.36); }
 
-  // ---------- Terraza con quitasoles ----------
-  for (const x of [110, 300, 490]) { const y = H + 80; cilindro(0.55, 0.55, 0.04, mat(0xc9cdd2, { metalness: 0.3, roughness: 0.4 }), x, y, 0.55); cilindro(0.05, 0.05, 0.55, mat(0x8d9197), x, y); cilindro(0.025, 0.025, 2.3, mat(0x8d9197), x, y); const q = cilindro(0.01, 0.95, 0.38, mat(ROJO, { roughness: 0.6 }), x, y, 2.05, 8); q.castShadow = true; for (const a of [0, 1.6, 3.2, 4.7]) poner('chair_A', x + Math.cos(a) * 34, y + Math.sin(a) * 34, { s: 0.6, giro: -a - Math.PI / 2, color: 0x9aa0a6 }); }
+  // ---------- Terraza con quitasoles (solo si el local no tiene anexo al frente) ----------
+  if (!A) for (const x of [110, 300, 490]) { const y = H + 80; cilindro(0.55, 0.55, 0.04, mat(0xc9cdd2, { metalness: 0.3, roughness: 0.4 }), x, y, 0.55); cilindro(0.05, 0.05, 0.55, mat(0x8d9197), x, y); cilindro(0.025, 0.025, 2.3, mat(0x8d9197), x, y); const q = cilindro(0.01, 0.95, 0.38, mat(ROJO, { roughness: 0.6 }), x, y, 2.05, 8); q.castShadow = true; for (const a of [0, 1.6, 3.2, 4.7]) poner('chair_A', x + Math.cos(a) * 34, y + Math.sin(a) * 34, { s: 0.6, giro: -a - Math.PI / 2, color: 0x9aa0a6 }); }
 
   // ---------- Baños y sala del servidor (arriba a la izquierda) ----------
   const tabique = mat(0xf4f1ec);
@@ -181,13 +192,13 @@ export async function montar(host, P) {
 
   // ---------- La cámara: gira, se acerca y se mueve con suavidad ----------
   const objetivo = new THREE.Vector3(), cam = { az: -0.5, el: 0.9, dist: 50, t: new THREE.Vector3() }, ahora = { az: -0.5, el: 0.9, dist: 50, t: new THREE.Vector3() };
-  const centro0 = new THREE.Vector3(X(560), 0, Z(H * 0.57));
-  function encuadre() { const a = camera.aspect, v = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); return Math.max(19 / v, 15 / (v * a)) * 1.02 * (H + 180) / 1540; }
+  const centro0 = new THREE.Vector3(X(560), 0, Z((H + F) * 0.57));
+  function encuadre() { const a = camera.aspect, v = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); return Math.max(19 / v, 15 / (v * a)) * 1.02 * (H + F + 180) / 1540; }
   function centrar(ya) { cam.az = -0.42; cam.el = 0.94; cam.dist = encuadre() * 0.8; cam.t.copy(centro0); if (ya) { Object.assign(ahora, { az: cam.az, el: cam.el, dist: cam.dist }); ahora.t.copy(cam.t); } }
   const camara = {
     girar(dx, dy) { cam.az -= dx * 0.006; cam.el = Math.min(1.45, Math.max(0.28, cam.el + dy * 0.005)); },
     zoom(f) { const e = encuadre(); cam.dist = Math.min(e * 1.5, Math.max(e * 0.18, cam.dist / f)); },
-    mover(dx, dy) { const k = cam.dist * 0.0013, s = Math.sin(cam.az), c = Math.cos(cam.az); cam.t.x += (-dx * c - dy * s) * k; cam.t.z += (dx * s - dy * c) * k; cam.t.x = Math.max(-16, Math.min(16, cam.t.x)); cam.t.z = Math.max(-H * S / 2 - 3, Math.min(H * S / 2 + 5, cam.t.z)); },
+    mover(dx, dy) { const k = cam.dist * 0.0013, s = Math.sin(cam.az), c = Math.cos(cam.az); cam.t.x += (dx * c + dy * s) * k; cam.t.z += (-dx * s + dy * c) * k; cam.t.x = Math.max(-16, Math.min(16, cam.t.x)); cam.t.z = Math.max(-H * S / 2 - 3, Math.min((H / 2 + F) * S + 5, cam.t.z)); },
     centrar: () => centrar(false),
     mirar(x, y, f = 0.3) { cam.t.set(X(x), 0, Z(y)); cam.dist = encuadre() * f; },
   };
@@ -230,7 +241,7 @@ export async function montar(host, P) {
       let anda = false, dx = 0, dy = 0;
       if (g.dur && g.de) { const k = Math.min(1, (t - g.t0) / g.dur); const nx = g.de.x + (g.a.x - g.de.x) * k, ny = g.de.y + (g.a.y - g.de.y) * k; dx = g.a.x - g.de.x; dy = g.a.y - g.de.y; g.x = nx; g.y = ny; anda = k < 1; if (!anda) g.dur = 0; }
       const h = g.huella ||= []; const ult = h[0]; if (!ult || Math.hypot(ult.x - X(g.x), ult.z - Z(g.y)) > 0.05) { h.unshift({ x: X(g.x), z: Z(g.y) }); h.length = Math.min(h.length, 200); }
-      const fuera = g.y > H + 25, silla = !anda && g.rol === 'cliente' ? sillaCerca(g.x, g.y) : null;
+      const fuera = g.y > H + F + 40, silla = !anda && g.rol === 'cliente' ? sillaCerca(g.x, g.y) : null;
       g.cuerpos.forEach((c, i) => {
         c.o.visible = c.so.visible = !fuera;
         if (silla) { const s = silla[i % 4]; c.o.position.set(X(s.x), 0.3, Z(s.y)); c.quiere = s.giro; animar(c, 'sit'); }
@@ -253,6 +264,6 @@ export async function montar(host, P) {
   // Para los carteles y globos en HTML: dónde cae en pantalla un punto del dibujo (x, y en px; alto en unidades).
   const v = new THREE.Vector3();
   function aPantalla(x, y, alto) { v.set(X(x), alto, Z(y)).project(camera); return { x: (v.x + 1) / 2 * host.clientWidth, y: (1 - v.y) / 2 * host.clientHeight, ve: v.z < 1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2 }; }
-  function cabeza(k) { const g = GENTE[k]; if (!g) return null; const p = aPantalla(g.x, g.y, 1.4); p.ve = p.ve && g.y <= H + 25; return p; }
+  function cabeza(k) { const g = GENTE[k]; if (!g) return null; const p = aPantalla(g.x, g.y, 1.4); p.ve = p.ve && g.y <= H + F + 40; return p; }
   return { actualizar, camara, aPantalla, cabeza, escena: scene };
 }
