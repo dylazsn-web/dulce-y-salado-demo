@@ -19,18 +19,15 @@ const gente = { g1: { rol: 'garzon', nombre: 'Garzón 1', img: 'garzon' }, g2: {
 for (const k in INICIO) Object.assign(gente[k], INICIO[k]);
 const cocina = [{ x: 870, y: 520, img: 'cocinero' }, { x: 870, y: 735, img: 'cocinera' }, { x: 870, y: 935, img: 'cocinero' }];
 // ---------- La cámara: se gira arrastrando, se acerca pellizcando el trackpad y se mueve con dos dedos ----------
-const CAM0 = { gx: 50, gz: -26, z: 1.18, x: -40, y: 20 }; let camara = { ...CAM0 };
-const aplicarCamara = () => { const m = document.querySelector('.s3-mundo'); if (m) m.style.cssText = `--gx:${camara.gx}deg;--gz:${camara.gz}deg;--zoom:${camara.z};--px:${camara.x}px;--py:${camara.y}px`; };
-const zoom = (f) => { camara.z = Math.min(3.2, Math.max(0.55, camara.z * f)); aplicarCamara(); };
-addEventListener('wheel', e => { if (!e.target.closest?.('.sim-plano')) return; e.preventDefault(); if (e.ctrlKey) zoom(Math.exp(-e.deltaY * 0.012)); else { camara.x -= e.deltaX; camara.y -= e.deltaY; aplicarCamara(); } }, { passive: false });
-let gesto = 1; addEventListener('gesturestart', e => { if (e.target.closest?.('.sim-plano')) { e.preventDefault(); gesto = 1; } }); addEventListener('gesturechange', e => { if (e.target.closest?.('.sim-plano')) { e.preventDefault(); zoom(e.scale / gesto); gesto = e.scale; } });
+let v3 = null; // la escena 3D (sim3d.js), se monta cuando el recuadro existe
+const enPlano = e => e.target.closest?.('.sim-plano') && !e.target.closest('button');
+addEventListener('wheel', e => { if (!v3 || !enPlano(e)) return; e.preventDefault(); if (e.ctrlKey) v3.camara.zoom(Math.exp(-e.deltaY * 0.012)); else v3.camara.mover(e.deltaX, e.deltaY); }, { passive: false });
+let gesto = 1; addEventListener('gesturestart', e => { if (enPlano(e)) { e.preventDefault(); gesto = 1; } }); addEventListener('gesturechange', e => { if (v3 && enPlano(e)) { e.preventDefault(); v3.camara.zoom(e.scale / gesto); gesto = e.scale; } });
 let arrastre = null;
-addEventListener('pointerdown', e => { if (e.target.closest?.('.sim-plano') && !e.target.closest('button')) { arrastre = { x: e.clientX, y: e.clientY, gx: camara.gx, gz: camara.gz }; document.documentElement.classList.add('girando'); } });
-addEventListener('pointermove', e => { if (!arrastre) return; camara.gz = arrastre.gz + (e.clientX - arrastre.x) * 0.35; camara.gx = Math.min(78, Math.max(18, arrastre.gx - (e.clientY - arrastre.y) * 0.25)); aplicarCamara(); });
+addEventListener('pointerdown', e => { if (enPlano(e)) { arrastre = { x: e.clientX, y: e.clientY }; document.documentElement.classList.add('girando'); } });
+addEventListener('pointermove', e => { if (!arrastre || !v3) return; v3.camara.girar(e.clientX - arrastre.x, e.clientY - arrastre.y); arrastre = { x: e.clientX, y: e.clientY }; });
 addEventListener('pointerup', () => { arrastre = null; document.documentElement.classList.remove('girando'); });
-// El tamaño de la escena se ajusta al recuadro: así cabe entero en un notebook y en un monitor grande.
-const ajustar = () => { const p = document.querySelector('.sim-plano'); if (p) document.documentElement.style.setProperty('--ajuste', Math.min(p.clientWidth / 1600, p.clientHeight / 1520).toFixed(3)); };
-addEventListener('resize', ajustar);
+const servido = {}; // lo que ya está en cada mesa: jugo, pizza, sándwich
 const globo = {}, lleva = {}; let paso = { n: 0, t: 'Así funcionaría en su local', s: 'Haga clic en «Empezar» para ver la demostración.' }, corriendo = false, pausa = false, registro = [];
 
 // ---------- Caminar: por el pasillo entre las mesas y las estaciones, a paso tranquilo ----------
@@ -59,7 +56,7 @@ function contar(s, o) {
 // ---------- El guion: una mesa por QR, otra con garzón, una anulación y el cobro ----------
 const item = (lid, pid, v = '', nota = '') => ({ lid, pid, var: v, cant: 1, nota });
 async function guion() {
-  corriendo = true; T.reiniciar(); registro = []; for (const k in INICIO) Object.assign(gente[k], INICIO[k], { ms: 0 }); paso.n = 0; repintar(); await espera(400);
+  corriendo = true; T.reiniciar(); registro = []; for (const k in servido) delete servido[k]; for (const k in INICIO) Object.assign(gente[k], INICIO[k], { ms: 0 }); paso.n = 0; repintar(); await espera(400);
   narrar('Llega una familia', 'Se sientan en la mesa 6. Ahí encuentran la tarjeta con el código QR.'); await ir('c1', { x: M(6).x - 15, y: M(6).y + 36 }); await espera(900);
   narrar('Piden con el celular', 'Escanean el QR. Lo primero que ven es la promo del día y la de la semana. Eligen y mandan el pedido.'); dice('c1', 'Promo del día: Pizza Napolitana familiar', 3000); await espera(3200);
   const p1 = T.emitir('pedido', { canal: 'qr', mesa: 6, items: [item('a', 'sandwich.el-guameco', '', 'Sin mayo'), item('b', 'pizzas.napolitana', 'Familiar'), item('c', 'cafeteria.jugos-naturales')] }); sonar.enviar(); await espera(500);
@@ -68,52 +65,43 @@ async function guion() {
   narrar('El garzón atiende la mesa 7', 'Anota el pedido en su celular. Cada estación recibe su parte.'); await ir('c2', { x: M(7).x - 15, y: M(7).y + 36 }); await ir('g2', { x: M(7).x + 50, y: M(7).y }); dice('g2', 'Mesa 7: dos tés y un kuchen'); await espera(1400);
   const p2 = T.emitir('pedido', { canal: 'mesa', mesa: 7, por: 'Garzón 2', items: [item('d', 'cafeteria.te'), item('e', 'cafeteria.te'), item('f', 'reposteria.kuchen-nuez', 'Trozo')] }); sonar.enviar(); await espera(2600);
   narrar('Bebidas termina primero', 'En la estación de bebidas marcan «listo». Al garzón le suena el celular con la mesa exacta.'); T.emitir('estacion', { pedido: p1.id, est: 'cafeteria', a: 'lista' }); sonar.listo(); dice('g1', '¡Jugo listo para la mesa 6!', 3200); await espera(1600);
-  await ir('g1', { x: estPos.cafeteria.x, y: estPos.cafeteria.y }); lleva.g1 = 'jugo'; repintar(); await ir('g1', { x: M(6).x + 50, y: M(6).y }); T.emitir('estacion', { pedido: p1.id, est: 'cafeteria', a: 'entregada' }); delete lleva.g1; repintar(); await espera(900);
+  await ir('g1', { x: estPos.cafeteria.x, y: estPos.cafeteria.y }); lleva.g1 = 'jugo'; repintar(); await ir('g1', { x: M(6).x + 50, y: M(6).y }); T.emitir('estacion', { pedido: p1.id, est: 'cafeteria', a: 'entregada' }); servido[6] = ['jugo']; delete lleva.g1; repintar(); await espera(900);
   narrar('Hay un té de más', 'El garzón pide anular un té de la mesa 7. En la caja deciden si lo anulan.'); dice('g2', 'Pedí anular un té'); T.emitir('pedirAnular', { pedido: p2.id, lid: 'e', por: 'Garzón 2' }); await espera(2400);
   dice('caja', 'Anulo un té. Se pidió dos veces.', 3000); await espera(1400); T.emitir('quitar', { pedido: p2.id, lid: 'e', por: 'Mostrador', motivo: 'Se pidió dos veces' }); sonar.quitar();
   narrar('Queda registrado', 'En su celular ustedes ven quién pidió anular el té, quién lo anuló, a qué hora y por qué.'); await espera(4400);
   narrar('Salen la pizza y el sándwich', 'Cada estación marca lo suyo. Cuando está todo, al garzón le avisa y lo lleva a la mesa 6.'); T.emitir('estacion', { pedido: p1.id, est: 'pizzas', a: 'lista' }); await espera(900); T.emitir('estacion', { pedido: p1.id, est: 'plancha', a: 'lista' }); sonar.listo(); dice('g1', '¡Mesa 6 lista!'); await espera(1000);
   await ir('g1', { x: estPos.pizzas.x, y: estPos.pizzas.y }); await ir('g1', { x: estPos.plancha.x, y: estPos.plancha.y }); lleva.g1 = 'pizza'; repintar(); await ir('g1', { x: M(6).x + 50, y: M(6).y });
-  for (const e of ['pizzas', 'plancha']) T.emitir('estacion', { pedido: p1.id, est: e, a: 'entregada' }); delete lleva.g1; repintar(); await espera(1800);
+  for (const e of ['pizzas', 'plancha']) T.emitir('estacion', { pedido: p1.id, est: e, a: 'entregada' }); servido[6] = ['jugo', 'pizza', 'sandwich']; delete lleva.g1; repintar(); await espera(1800);
   narrar('Piden la cuenta desde el celular', 'Sin levantar la mano. La caja marca el pago y la mesa queda libre. La boleta sigue en su sistema de siempre.'); T.emitir('aviso', { mesa: 6, tipo: 'cuenta', medio: 'tarjeta', partes: 1 }); sonar.llamado(); dice('c1', 'La cuenta, con tarjeta'); await espera(2400);
-  const c = T.s.cuentas[T.s.mesas[6].cuenta]; await ir('g1', { ...caja }); dice('caja', 'Cobrado con tarjeta'); T.emitir('pagar', { cuenta: c.id, propina: 0, partes: 1, parte: 1, pagos: [{ medio: 'tarjeta', monto: totales(T.s, c).falta}] }); sonar.pagado(); await espera(1400);
+  const c = T.s.cuentas[T.s.mesas[6].cuenta]; await ir('g1', { ...caja }); dice('caja', 'Cobrado con tarjeta'); T.emitir('pagar', { cuenta: c.id, propina: 0, partes: 1, parte: 1, pagos: [{ medio: 'tarjeta', monto: totales(T.s, c).falta}] }); sonar.pagado(); await espera(1400); delete servido[6];
   await ir('c1', { ...puerta }); narrar('Así se atendieron las dos mesas', 'Haga clic en «Ver de nuevo» para repetir la demostración.'); corriendo = false; repintar();
 }
 
 // ---------- El dibujo ----------
 const est = (s, id) => { const cs = comandas(s, id).filter(c => c.items.some(i => !i.quitado)); return { espera: cs.filter(c => c.estado !== 'lista').length, listas: cs.filter(c => c.estado === 'lista').length }; };
-// ---------- El local en 3D: piso inclinado, muebles con volumen y personas de pie mirando a la cámara ----------
-const px = (x, y) => `left:${(x / W) * 100}%;top:${(y / H) * 100}%`;
-const rect = (x1, y1, x2, y2) => `left:${(x1 / W) * 100}%;top:${(y1 / H) * 100}%;width:${((x2 - x1) / W) * 100}%;height:${((y2 - y1) / H) * 100}%`;
-// Una caja con volumen: la tapa a la altura h y los cuatro costados de pie. z la levanta del piso (un monitor sobre el escritorio).
-const caja3 = (x1, y1, x2, y2, h, clase, dentro = '', k = '', z = 0) => `<div class="b3 ${clase}" style="${rect(x1, y1, x2, y2)};--h:${h}px${z ? `;transform:translateZ(${z}px)` : ''}" ${k ? `data-k="${k}"` : ''}><i class="b3-n"></i><i class="b3-o"></i><i class="b3-e"></i><i class="b3-s"></i><div class="b3-tapa">${dentro}</div></div>`;
-const cartel = (x, y, html, clase = '', k = '') => `<div class="s3-parado ${clase}" style="${px(x, y)}" ${k ? `data-k="${k}"` : ''}><div class="s3-parado__cara">${html}</div></div>`;
-const sombra = (x, y, r = 22) => `<i class="s3-sombra" style="${px(x, y)};--r:${r}px"></i>`;
-const figura = (k, p) => `${sombra(p.x, p.y, 20)}<div class="s3-parado s3-persona es-${p.rol || 'cocina'} ${p.y > 1365 ? 'es-fuera' : ''} ${p.camina ? 'es-camina' : ''} ${p.mira < 0 ? 'es-izq' : ''}" style="${px(p.x, p.y)};transition-duration:${p.ms || 0}ms" data-k="p${k}"><div class="s3-parado__cara"><img class="s3-sprite" src="local/img/gente/${lleva[k] && p.rol === 'garzon' ? 'bandeja' : p.img}.webp" alt="" draggable="false">${p.rol === 'garzon' ? `<b class="s3-chapa">${p.nombre.slice(-1)}</b>` : ''}</div></div>`;
-// Mesas negras con sillas rojas y negras, como en las fotos del local.
-const sillas = m => [[-15, -32, -1], [15, -32, -1], [-15, 32, 1], [15, 32, 1]].map(([dx, dy, lado], i) => { const x = m.x + dx, y = m.y + dy, c = 's3-silla ' + ((i + m.n) % 2 ? 's3-silla--roja' : ''); return caja3(x - 9, y - 8, x + 9, y + 8, 4, c, '', '', 16) + caja3(x - 1, y - 1, x + 1, y + 1, 16, 's3-pata') + caja3(x - 9, lado < 0 ? y - 10 : y + 7, x + 9, lado < 0 ? y - 7 : y + 10, 20, c, '', '', 16); }).join('');
+// ---------- Los carteles en HTML, encima de la escena 3D: cada uno sabe a qué punto del local pertenece ----------
+const etq = (x, y, alto, html, clase = '', k = '') => `<div class="sim-etq ${clase}" data-p="${x},${y},${alto}" ${k ? `data-k="${k}"` : ''}>${html}</div>`;
 function plano(s) {
-  const pend = anulacionesPendientes(s).length, c = camara;
-  return `<div class="sim-plano" data-k="plano"><div class="s3-mundo" role="img" aria-label="El local en 3D. Arrastre para girar, pellizque para acercar." style="--gx:${c.gx}deg;--gz:${c.gz}deg;--zoom:${c.z};--px:${c.x}px;--py:${c.y}px">
-  <div class="s3-piso"></div><div class="s3-terraza" style="${rect(0, 1360, 1000, 1500)}"></div>
-  ${caja3(0, 0, 780, 10, 96, 's3-muro')}${caja3(900, 0, 1000, 10, 96, 's3-muro')}${caja3(0, 0, 10, 1360, 96, 's3-muro')}${caja3(990, 0, 1000, 1360, 96, 's3-muro')}
-  ${caja3(0, 1350, 620, 1360, 34, 's3-muro s3-muro--frente')}${caja3(700, 1350, 1000, 1360, 34, 's3-muro s3-muro--frente')}<div class="s3-letrero" style="${rect(80, 1326, 580, 1361)}"><span>Dulce &amp; Salado</span></div>${caja3(590, 1346, 620, 1366, 96, 's3-pilar-piedra')}
-  ${[180, 470, 760, 1050].map(y => caja3(10, y, 24, y + 18, 96, 's3-pilar')).join('')}${caja3(12, 1120, 44, 1166, 84, 's3-refri', '<i></i>')}${caja3(12, 1170, 44, 1216, 84, 's3-refri', '<i></i>')}
-  ${[[110, 1440], [300, 1440], [490, 1440]].map(([x, y]) => `${caja3(x - 22, y - 22, x + 22, y + 22, 26, 's3-mesa-terraza')}<div class="s3-quitasol" style="${px(x, y)}"></div>`).join('')}
-  ${caja3(20, 20, 520, 230, 74, 's3-sala', '<b>Baños</b>')}
-  <div class="s3-piso-pc" style="${rect(20, 230, 520, 370)}"></div>${caja3(20, 364, 360, 370, 50, 's3-tabique')}${caja3(440, 364, 520, 370, 50, 's3-tabique')}${caja3(514, 230, 520, 370, 50, 's3-tabique')}
-  ${caja3(50, 250, 210, 295, 30, 's3-escritorio')}${caja3(108, 255, 158, 259, 32, 's3-monitor', '', '', 30)}${caja3(95, 270, 175, 282, 2, 's3-teclado', '', '', 30)}${caja3(222, 255, 244, 292, 44, 's3-torre', '<i></i>')}${caja3(120, 305, 142, 325, 22, 's3-silla')}${caja3(420, 245, 500, 290, 92, 's3-rack', '<i></i>')}
-  ${cartel(290, 345, '<b>Sala del servidor</b><small>PC con la boleta (SII)</small>', 's3-cartel s3-cartel--chico')}
-  <div class="s3-zona-personal" style="${rect(740, 0, 1000, 400)}"></div>${cartel(840, 160, 'Pasillo del personal', 's3-cartel s3-cartel--chico')}${cartel(660, 1360, 'Entrada', 's3-cartel')}
-  ${EST.map(([id, t]) => { const e = est(s, id), [y1, y2] = ZONA[id], m = (y1 + y2) / 2, imp = Array.from({ length: Math.min(e.espera, 3) }, (_, i) => `<i class="s3-papel" style="--i:${i}"></i>`).join(''); return `<div class="s3-zona-est ${e.listas ? 'es-lista' : ''}" style="${rect(740, y1, 990, y2)}"></div>${caja3(744, y1 + 14, 790, y2 - 14, 38, 's3-meson ' + (e.listas ? 'es-lista' : ''), '', 'm' + id)}${caja3(754, m - 18, 782, m + 18, 22, 's3-impresora', imp, 'i' + id, 38)}${cartel(940, m + 60, `<b>${t}</b><small>${esc(L.estaciones.find(x => x.id === id).nombre)}</small>${e.listas ? `<em class="ok">${ico('check', 'ico--s')}Lista</em>` : e.espera ? `<em>${e.espera} en cola</em>` : ''}`, 's3-cartel s3-cartel--est', 'c' + id)}`; }).join('')}
-  <div class="s3-zona-est s3-zona-caja ${pend ? 'es-alerta' : ''}" style="${rect(740, ZONA.caja[0], 990, ZONA.caja[1])}"></div>${caja3(744, 1080, 790, 1300, 42, 's3-meson s3-meson--caja')}${caja3(754, 1170, 782, 1200, 14, 's3-pos', '', '', 42)}${cartel(940, 1290, `<b>Caja</b><small>Mostrador</small>${pend ? `<em class="mal">${ico('alerta', 'ico--s')}Piden anular</em>` : ''}`, 's3-cartel s3-cartel--est', 'ccaja')}
-  ${mesas.map(m => { const v = vistaMesa(s, m.n); return sombra(m.x, m.y, 40) + sillas(m) + caja3(m.x - 4, m.y - 4, m.x + 4, m.y + 4, 28, 's3-pata') + caja3(m.x - 14, m.y - 10, m.x + 14, m.y + 10, 2, 's3-pata') + caja3(m.x - 30, m.y - 20, m.x + 30, m.y + 20, 4, `s3-mesa es-${v.estado}`, '', 's3-mesa' + m.n, 28) + cartel(m.x, m.y, `<b class="num">${m.n}</b>${v.total ? `<small class="num">${clp(v.total)}</small>` : ''}`, `s3-cartel s3-cartel--mesa es-${v.estado}`, 'n' + m.n); }).join('')}
-  ${cocina.map((p, i) => figura('k' + i, p)).join('')}${Object.entries(gente).map(([k, p]) => figura(k, p)).join('')}
-  </div><div class="sim-globos" aria-live="polite">${Object.entries(globo).map(([k, g]) => `<p class="sim-globo" data-k="g${g.id}" data-de="${k}">${gente[k].rol === 'garzon' ? ico('celular', 'ico--s') : ''}${esc(g.t)}</p>`).join('')}</div>
+  const pend = anulacionesPendientes(s).length;
+  const carteles = [
+    etq(140, 120, 2.6, '<b>Baños</b>', 'sim-etq--chico', 'eb'), etq(290, 300, 1.9, '<b>Sala del servidor</b><small>PC con la boleta (SII)</small>', 'sim-etq--chico', 'es'),
+    etq(860, 200, 1.4, 'Pasillo del personal', 'sim-etq--chico', 'ep'), etq(660, 1390, 1.3, 'Entrada', '', 'ee'),
+    ...EST.map(([id, t]) => { const e = est(s, id), [y1, y2] = ZONA[id]; return etq(870, (y1 + y2) / 2, 2.3, `<b>${t}</b><small>${esc(L.estaciones.find(x => x.id === id).nombre)}</small>${e.listas ? `<em class="ok">${ico('check', 'ico--s')}Lista</em>` : e.espera ? `<em>${e.espera} en cola</em>` : ''}`, 'sim-etq--est', 'c' + id); }),
+    etq(870, 1190, 2.3, `<b>Caja</b><small>Mostrador</small>${pend ? `<em class="mal">${ico('alerta', 'ico--s')}Piden anular</em>` : ''}`, 'sim-etq--est', 'ccaja'),
+    ...mesas.map(m => { const v = vistaMesa(s, m.n); return etq(m.x, m.y, 1.15, `<b class="num">${m.n}</b>${v.total ? `<small class="num">${clp(v.total)}</small>` : ''}`, `sim-etq--mesa es-${v.estado}`, 'n' + m.n); }),
+    ...Object.entries(gente).filter(([, p]) => p.rol === 'garzon').map(([k, p]) => `<b class="sim-chapa" data-de="${k}" data-k="ch${k}">${p.nombre.slice(-1)}</b>`),
+  ].join('');
+  return `<div class="sim-plano" data-k="plano"><div class="sim-lienzo" data-k="lienzo" data-ajeno role="img" aria-label="El local en 3D. Arrastre para girar, pellizque para acercar."></div>
+  <div class="sim-etqs" data-k="etqs">${carteles}</div>
+  <div class="sim-globos" aria-live="polite">${Object.entries(globo).map(([k, g]) => `<p class="sim-globo" data-k="g${g.id}" data-de="${k}">${gente[k].rol === 'garzon' ? ico('celular', 'ico--s') : ''}${esc(g.t)}</p>`).join('')}</div>
+  ${v3 ? '' : '<p class="sim-cargando" data-k="cargando">Armando el local…</p>'}
   <div class="sim-camara"><button type="button" data-a="acercar" aria-label="Acercar">${ico('mas')}</button><button type="button" data-a="alejar" aria-label="Alejar">${ico('menos')}</button><button type="button" data-a="centrar" aria-label="Volver a la vista inicial">${ico('reiniciar')}</button></div><p class="sim-ayuda">Arrastre para girar · pellizque para acercar · dos dedos para mover</p></div>`;
 }
+// Lo que la escena 3D necesita saber del momento: estado de mesas y estaciones, la gente y lo servido.
+const datos3d = s => ({ mesas: mesas.map(m => ({ n: m.n, estado: vistaMesa(s, m.n).estado })), est: Object.fromEntries(EST.map(([id]) => [id, est(s, id)])), cajaAlerta: anulacionesPendientes(s).length > 0,
+  gente: Object.fromEntries([...cocina.map((p, i) => ['k' + i, { ...p, rol: 'cocina' }]), ...Object.entries(gente).map(([k, p]) => [k, { ...p, img: lleva[k] && p.rol === 'garzon' ? 'bandeja' : p.img }])]), servido });
 function vista() {
-  T ||= P.T; const s = T.s;
+  T ||= P.T; const s = T.s; v3?.actualizar(datos3d(s));
   return `<main class="sim" data-k="sim"><section class="sim-lado"><header class="sim-cab">${sello('sello')}<div><p class="sim-sobre">Simulador · ${esc(L.nombre)}</p><h1>Así funcionaría en su local</h1></div>${botonModo()}</header>
   <div class="sim-paso" aria-live="polite" data-k="paso${paso.n}">${paso.n ? `<span class="sim-paso__n num">${paso.n}</span>` : ''}<h2>${esc(paso.t)}</h2><p>${esc(paso.s)}</p></div>
   <div class="sim-botones">${corriendo ? `<button class="btn btn--suave btn--grande" type="button" data-a="pausa">${pausa ? 'Seguir' : 'Pausa'}</button>` : `<button class="btn btn--principal btn--grande" type="button" data-a="empezar">${paso.n ? 'Ver de nuevo' : 'Empezar'}</button>`}</div>
@@ -122,10 +110,20 @@ function vista() {
   <section class="sim-escena">${plano(s)}<p class="sim-leyenda"><span class="es-libre"></span>Mesa libre<span class="es-ocupada"></span>Con gente<span class="es-listo"></span>Plato listo<span class="es-garzon"></span>Garzón<span class="es-cliente"></span>Cliente</p></section></main>`;
 }
 
-// Los globos van en una capa plana sobre la escena y siguen la cabeza de cada persona, también mientras camina.
-(function seguir() { ajustar(); const pl = document.querySelector('.sim-plano'); if (pl) { const b = pl.getBoundingClientRect(); for (const g of document.querySelectorAll('.sim-globo[data-de]')) { const c = document.querySelector(`[data-k="p${g.dataset.de}"] .s3-sprite`)?.getBoundingClientRect(); if (c) { const m = g.offsetWidth / 2 + 10; g.style.left = Math.min(b.width - m, Math.max(m, c.left + c.width / 2 - b.left)) + 'px'; g.style.top = c.top - b.top - 8 + 'px'; } } } requestAnimationFrame(seguir); })();
+// Monta la escena cuando el recuadro existe y, en cada cuadro, pone carteles y globos sobre su punto del local.
+let montando = false;
+(function seguir() {
+  requestAnimationFrame(seguir);
+  const pl = document.querySelector('.sim-plano'); if (!pl) return;
+  if (!v3 && !montando) { montando = true; import('./sim3d.js').then(m => m.montar(pl.querySelector('.sim-lienzo'), { W, H, ZONA, mesas, modelos: 'modelos/', gente: 'local/img/gente/' })).then(a => { v3 = a; repintar(); }).catch(e => { console.error(e); const c = document.querySelector('.sim-cargando'); if (c) c.textContent = 'Este equipo no pudo mostrar el 3D.'; }); }
+  if (!v3) return;
+  for (const el of pl.querySelectorAll('.sim-etq[data-p]')) { const [x, y, a] = el.dataset.p.split(',').map(Number), p = v3.aPantalla(x, y, a); el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`; el.style.visibility = p.ve ? '' : 'hidden'; }
+  for (const el of pl.querySelectorAll('.sim-chapa[data-de]')) { const p = v3.cabeza(el.dataset.de); if (p) { el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`; el.style.visibility = p.ve ? '' : 'hidden'; } }
+  const b = pl.getBoundingClientRect();
+  for (const g of pl.querySelectorAll('.sim-globo[data-de]')) { const p = v3.cabeza(g.dataset.de); if (p) { const m = g.offsetWidth / 2 + 10; g.style.left = Math.min(b.width - m, Math.max(m, p.x)) + 'px'; g.style.top = p.y - 14 + 'px'; } }
+})();
 arrancar('simulador', {
   vista,
-  hechos: { empezar() { if (!corriendo) guion(); }, acercar() { zoom(1.25); }, alejar() { zoom(0.8); }, centrar() { camara = { ...CAM0 }; aplicarCamara(); }, pausa() { pausa = !pausa; repintar(); } },
+  hechos: { empezar() { if (!corriendo) guion(); }, acercar() { v3?.camara.zoom(1.3); }, alejar() { v3?.camara.zoom(0.77); }, centrar() { v3?.camara.centrar(); }, pausa() { pausa = !pausa; repintar(); } },
   alCambiar(s, qq) { for (const o of qq.nuevos || []) { const c = contar(s, o); if (c) registro.push({ id: o.id, h: hora(o.ms), i: c[0], t: c[1] }); } },
 });
