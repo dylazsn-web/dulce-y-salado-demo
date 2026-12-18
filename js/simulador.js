@@ -121,7 +121,7 @@ function plano(s) {
     etq(860, 200, 1.4, 'Pasillo del personal', 'sim-etq--chico', 'ep'), etq(660, H + 30, 1.3, 'Entrada', '', 'ee'),
     ...EST.map(([id, t]) => { const e = est(s, id), [y1, y2] = ZONA[id]; return etq(870, (y1 + y2) / 2, 2.3, `<b>${t}</b><small>${esc(L.estaciones.find(x => x.id === id).nombre)}</small>${e.listas ? `<em class="ok">${ico('check', 'ico--s')}Lista</em>` : e.espera ? `<em>${e.espera} en cola</em>` : ''}`, 'sim-etq--est', 'c' + id); }),
     etq(870, H - 170, 2.3, `<b>Caja</b><small>Mostrador</small>${pend ? `<em class="mal">${ico('alerta', 'ico--s')}Piden anular</em>` : ''}`, 'sim-etq--est', 'ccaja'),
-    ...mesas.map(m => { const v = vistaMesa(s, m.n); return etq(m.x, m.y, 1.15, `<b class="num">${m.n}</b>${v.total ? `<small class="num">${clp(v.total)}</small>` : ''}`, `sim-etq--mesa es-${v.estado}`, 'n' + m.n); }),
+    ...mesas.map(m => { const v = vistaMesa(s, m.n); return etq(m.x, m.y, 1.0, `<b class="num">${m.n}</b>${v.total ? `<small class="num">${clp(v.total)}</small>` : ''}`, `sim-etq--mesa es-${v.estado}`, 'n' + m.n); }),
     ...Object.entries(gente).filter(([, p]) => p.rol === 'garzon').map(([k, p]) => `<b class="sim-chapa" data-de="${k}" data-k="ch${k}">${p.chapa}</b>`),
   ].join('');
   return `<div class="sim-plano" data-k="plano"><div class="sim-lienzo" data-k="lienzo" data-ajeno role="img" aria-label="El local en 3D. Arrastre para girar, pellizque para acercar."></div>

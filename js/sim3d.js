@@ -78,7 +78,7 @@ export async function montar(host, P) {
   for (const y of [H - 240, H - 188]) { caja(4, y, 40, y + 48, 2.05, mat(ROJO, { roughness: 0.4 })); caja(39, y + 5, 41, y + 43, 1.5, plano(0xbfe6f5), 0.3, scene, false); for (let i = 0; i < 4; i++) caja(30, y + 8, 38, y + 40, 0.03, mat(0xdddddd), 0.42 + i * 0.36); }
 
   // ---------- Terraza con quitasoles ----------
-  for (const x of [110, 300, 490]) { const y = H + 80; cilindro(0.55, 0.55, 0.04, mat(0xc9cdd2, { metalness: 0.3, roughness: 0.4 }), x, y, 0.72); cilindro(0.05, 0.05, 0.72, mat(0x8d9197), x, y); cilindro(0.025, 0.025, 2.3, mat(0x8d9197), x, y); const q = cilindro(0.01, 0.95, 0.38, mat(ROJO, { roughness: 0.6 }), x, y, 2.05, 8); q.castShadow = true; for (const a of [0, 1.6, 3.2, 4.7]) poner('chair_A', x + Math.cos(a) * 34, y + Math.sin(a) * 34, { s: 0.6, giro: -a - Math.PI / 2, color: 0x9aa0a6 }); }
+  for (const x of [110, 300, 490]) { const y = H + 80; cilindro(0.55, 0.55, 0.04, mat(0xc9cdd2, { metalness: 0.3, roughness: 0.4 }), x, y, 0.55); cilindro(0.05, 0.05, 0.55, mat(0x8d9197), x, y); cilindro(0.025, 0.025, 2.3, mat(0x8d9197), x, y); const q = cilindro(0.01, 0.95, 0.38, mat(ROJO, { roughness: 0.6 }), x, y, 2.05, 8); q.castShadow = true; for (const a of [0, 1.6, 3.2, 4.7]) poner('chair_A', x + Math.cos(a) * 34, y + Math.sin(a) * 34, { s: 0.6, giro: -a - Math.PI / 2, color: 0x9aa0a6 }); }
 
   // ---------- Baños y sala del servidor (arriba a la izquierda) ----------
   const tabique = mat(0xf4f1ec);
@@ -102,7 +102,7 @@ export async function montar(host, P) {
   poner('crate_tomatoes', 960, 60, { s: 0.42 }); poner('crate_buns', 960, 120, { s: 0.42 }); poner('crate_cheese', 960, 60, { s: 0.42, desde: 0.39 }); poner('crate_tomatoes', 905, 60, { s: 0.42, giro: 0.3 });
 
   // ---------- Estaciones: mesón rojo con cubierta blanca, impresora y lo suyo arriba ----------
-  const ESTS = {}, ALTO_MESON = 0.95, zonaMat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 });
+  const ESTS = {}, ALTO_MESON = 0.75, zonaMat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 });
   for (const [id, [y1, y2]] of Object.entries(P.ZONA)) {
     const zona = suelo(740, y1 + 4, 990, y2 - 4, zonaMat(id === 'caja' ? 0xd2c8b9 : 0xddd5c8), 0.008);
     const caja_ = id === 'caja';
@@ -119,7 +119,7 @@ export async function montar(host, P) {
       if (tipoE === 'pizza') { poner('pot_A', 767, y1 + 45, { ...arriba, s: 0.4 }); poner('plate', 767, y2 - 45, arriba); cilindro(0.3, 0.3, 0.04, mat(0xe2a04a), 767, y2 - 45, ALTO_MESON + 0.05); }
       if (tipoE === 'bebida') { poner('dishrack_plates', 767, y1 + 50, { ...arriba, s: 0.45 }); poner('ketchup', 760, y2 - 50, { ...arriba, s: 0.45 }); poner('mustard', 775, y2 - 40, { ...arriba, s: 0.45 }); }
       // el mesón de atrás, donde trabaja la cocina
-      caja(930, y1 + 20, 985, y2 - 20, 0.9, mat(0xe9e4dc, { roughness: 0.5 })); caja(928, y1 + 18, 987, y2 - 18, 0.04, mat(0xb9b4ac, { metalness: 0.4, roughness: 0.3 }), 0.9);
+      caja(930, y1 + 20, 985, y2 - 20, 0.72, mat(0xe9e4dc, { roughness: 0.5 })); caja(928, y1 + 18, 987, y2 - 18, 0.04, mat(0xb9b4ac, { metalness: 0.4, roughness: 0.3 }), 0.72);
     }
     ESTS[id] = e;
   }
@@ -128,10 +128,10 @@ export async function montar(host, P) {
   const MESAS = {}, tapaMat = mat(0x18181a, { roughness: 0.35 }), pieMat = mat(0x2a2a2c, { metalness: 0.4, roughness: 0.4 });
   for (const me of P.mesas) {
     const { x, y } = me;
-    caja(x - 30, y - 20, x + 30, y + 20, 0.05, tapaMat, 0.72); cilindro(0.06, 0.06, 0.72, pieMat, x, y); cilindro(0.32, 0.36, 0.04, pieMat, x, y);
-    [[-15, -34, 0], [15, -34, 0], [-15, 34, Math.PI], [15, 34, Math.PI]].forEach(([dx, dy, g], i) => poner('chair_A', x + dx, y + dy, { s: 0.58, giro: g, color: (i + me.n) % 2 ? 0xd42027 : 0x2a2a2c }));
+    caja(x - 26, y - 17, x + 26, y + 17, 0.05, tapaMat, 0.55); cilindro(0.06, 0.06, 0.55, pieMat, x, y); cilindro(0.32, 0.36, 0.04, pieMat, x, y);
+    [[-13, -31, 0], [13, -31, 0], [-13, 31, Math.PI], [13, 31, Math.PI]].forEach(([dx, dy, g], i) => poner('chair_A', x + dx, y + dy, { s: 0.58, giro: g, color: (i + me.n) % 2 ? 0xd42027 : 0x2a2a2c }));
     const h = new THREE.Mesh(PISO, new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, opacity: 0, color: 0xffffff })); h.scale.set(3.2, 1, 2.9); h.position.set(X(x), 0.012, Z(y)); scene.add(h);
-    const platos = new THREE.Group(); platos.position.set(X(x), 0.77, Z(y)); scene.add(platos);
+    const platos = new THREE.Group(); platos.position.set(X(x), 0.6, Z(y)); scene.add(platos);
     MESAS[me.n] = { halo: h, platos, servido: '' };
   }
   const plato = { jugo: () => { const g = new THREE.Group(); const v = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.22, 16), mat(0xf29a2e, { roughness: 0.2 })); v.position.y = 0.11; g.add(v); return g; },
@@ -145,7 +145,7 @@ export async function montar(host, P) {
   const soloBrazos = (c, si) => { const k = c.clone(); k.tracks = k.tracks.filter(t => BRAZOS.test(t.name) === si); return k; };
   function cuerpo(modelo, nino) {
     // Todos miden 0,7 en el archivo; sin frustumCulled = false, Three los esconde antes de animarlos.
-    const g = PERS[modelo], o = THREE.clonarEsqueleto(g.scene); o.scale.setScalar((nino ? 1.1 : 1.5) / 0.7); o.traverse(m => { if (m.isMesh) m.frustumCulled = false; }); scene.add(o);
+    const g = PERS[modelo], o = THREE.clonarEsqueleto(g.scene); o.scale.setScalar((nino ? 0.85 : 1.15) / 0.7); o.traverse(m => { if (m.isMesh) m.frustumCulled = false; }); scene.add(o);
     const mixer = new THREE.AnimationMixer(o), clip = n => g.animations.find(a => a.name === n), acc = {};
     for (const n of ['idle', 'walk', 'sit', 'interact-right', 'emote-yes']) if (clip(n)) acc[n] = mixer.clipAction(clip(n)); acc.sostener = mixer.clipAction(clip('holding-both'));
     acc.piernas = mixer.clipAction(soloBrazos(clip('walk'), false)); acc.llevar = mixer.clipAction(soloBrazos(clip('holding-both'), true));
@@ -168,7 +168,7 @@ export async function montar(host, P) {
   // Un punto a cierta distancia detrás del primero del grupo, siguiendo su huella
   function atras(g, dist) { const h = g.huella; let d = 0; for (let j = 1; j < h.length; j++) { d += Math.hypot(h[j].x - h[j - 1].x, h[j].z - h[j - 1].z); if (d >= dist) return h[j]; } return h[h.length - 1] || { x: X(g.x), z: Z(g.y) }; }
   // Las sillas de cada mesa, para sentar a los clientes cuando llegan (frente a la mesa)
-  const SILLAS = P.mesas.map(m => [[-15, 34, Math.PI], [15, 34, Math.PI], [-15, -34, 0], [15, -34, 0]].map(([dx, dy, giro]) => ({ x: m.x + dx, y: m.y + dy, giro, mesa: m })));
+  const SILLAS = P.mesas.map(m => [[-13, 31, Math.PI], [13, 31, Math.PI], [-13, -31, 0], [13, -31, 0]].map(([dx, dy, giro]) => ({ x: m.x + dx, y: m.y + dy, giro, mesa: m })));
   // Las otras mesas con gente (las del ejemplo) también tienen comensales sentados
   const RELLENO = P.relleno || [], COMENSALES = {};
   function comensales(n, hay) {
@@ -253,6 +253,6 @@ export async function montar(host, P) {
   // Para los carteles y globos en HTML: dónde cae en pantalla un punto del dibujo (x, y en px; alto en unidades).
   const v = new THREE.Vector3();
   function aPantalla(x, y, alto) { v.set(X(x), alto, Z(y)).project(camera); return { x: (v.x + 1) / 2 * host.clientWidth, y: (1 - v.y) / 2 * host.clientHeight, ve: v.z < 1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2 }; }
-  function cabeza(k) { const g = GENTE[k]; if (!g) return null; const p = aPantalla(g.x, g.y, 1.8); p.ve = p.ve && g.y <= H + 25; return p; }
+  function cabeza(k) { const g = GENTE[k]; if (!g) return null; const p = aPantalla(g.x, g.y, 1.4); p.ve = p.ve && g.y <= H + 25; return p; }
   return { actualizar, camara, aPantalla, cabeza, escena: scene };
 }
