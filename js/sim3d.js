@@ -40,11 +40,12 @@ export async function montar(host, P) {
   // ---------- Los modelos (KayKit) y los personajes ----------
   const { GLTFLoader } = THREE, cargador = new GLTFLoader(), MOD = {};
   const nombres = ['chair_A', 'kitchencounter_straight_decorated', 'stove_multi_countertop', 'crate_tomatoes', 'crate_buns', 'crate_cheese', 'door_A', 'food_dinner', 'food_burger', 'plate', 'menu', 'ketchup', 'mustard', 'dishrack_plates', 'pot_A'];
-  const IMGS = ['garzon', 'garzona', 'bandeja', 'cajera', 'cocinero', 'cocinera', 'pareja', 'abuelo'], TEX = {};
-  const tl = new THREE.TextureLoader();
+  const PERS = {}; // personajes animados (Kenney Mini Characters, CC0): uno por archivo, con sus 32 animaciones
+  const archivos = [...new Set(Object.values(P.reparto).flat().concat(P.cocina.map(c => c.modelo), P.relleno || []))];
   await Promise.all([
     ...nombres.map(n => cargador.loadAsync(P.modelos + n + '.gltf').then(g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); MOD[n] = g.scene; })),
-    ...IMGS.map(n => tl.loadAsync(P.gente + n + '.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; TEX[n] = t; })),
+    ...archivos.map(n => cargador.loadAsync(P.personas + n + '.glb').then(g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); PERS[n] = g; })),
+    cargador.loadAsync(P.personas + 'baston.glb').then(g => { MOD.baston = g.scene; }),
   ]);
   // Pone un modelo con la base en el piso (o sobre un mueble a la altura «desde»).
   function poner(n, x, y, { s = 0.5, giro = 0, desde = 0, color } = {}) {
@@ -55,10 +56,10 @@ export async function montar(host, P) {
 
   // ---------- El terreno: una maqueta flotando, con el local y la terraza ----------
   const piso = tex(512, 512, (g, w) => { const t = w / 4; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = 236 - ((i * 7 + j * 13) % 5) * 2; g.fillStyle = `rgb(${v},${v - 6},${v - 16})`; g.fillRect(i * t, j * t, t, t); } g.strokeStyle = '#d4cab9'; g.lineWidth = 3; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * t, 0); g.lineTo(i * t, w); g.moveTo(0, i * t); g.lineTo(w, i * t); g.stroke(); } }, [W * S / 5, H * S / 5]);
-  caja(-30, -30, W + 30, 1540, 0.5, mat(0xcfc6b8), -0.5); // la base de la maqueta
+  caja(-30, -30, W + 30, H + 180, 0.5, mat(0xcfc6b8), -0.5); // la base de la maqueta
   suelo(0, 0, W, H, new THREE.MeshStandardMaterial({ map: piso, roughness: 0.6 }), 0.002);
   const vereda = tex(256, 256, (g, w) => { g.fillStyle = '#d9d0c2'; g.fillRect(0, 0, w, w); g.strokeStyle = '#c7bcab'; g.lineWidth = 4; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * w / 4, 0); g.lineTo(i * w / 4, w); g.stroke(); } }, [8, 1.5]);
-  suelo(-30, H, W + 30, 1540, new THREE.MeshStandardMaterial({ map: vereda, roughness: 0.9 }), 0.001);
+  suelo(-30, H, W + 30, H + 180, new THREE.MeshStandardMaterial({ map: vereda, roughness: 0.9 }), 0.001);
 
   // ---------- Muros: rojos abajo y blancos arriba, como el local. Los que tapan la vista se bajan solos ----------
   const muros = [];
@@ -70,14 +71,14 @@ export async function montar(host, P) {
   for (const [a, b] of [[0, 590], [700, W]]) caja(a, H + 3, b, H + 7, 1.9, vidrio, 0.8, scene, false);
   caja(590, H - 4, 622, H + 14, 2.7, mat(0x8b7d6e, { roughness: 0.95 })); // el pilar de piedra
   const viga = caja(0, H - 2, W, H + 12, 0.42, mat(ROJO, { roughness: 0.5 }), 2.7);
-  const letrero = tex(1024, 128, (g, w, h) => { g.fillStyle = '#c4161c'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = 'italic 700 84px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#0005'; g.shadowBlur = 6; g.fillText('Dulce & Salado', w / 2, h / 2 + 4); });
+  const letrero = tex(1024, 128, (g, w, h) => { g.fillStyle = '#c4161c'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = 'italic 700 84px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#0005'; g.shadowBlur = 6; g.fillText(P.nombre || '', w / 2, h / 2 + 4); });
   const cartelFrente = new THREE.Mesh(new THREE.PlaneGeometry(12, 1.5), new THREE.MeshBasicMaterial({ map: letrero, toneMapped: false })); cartelFrente.position.set(X(330), 3.1, Z(H + 13)); scene.add(cartelFrente);
   // Pilares rojos y refrigeradores de bebidas en el muro izquierdo
-  for (const y of [180, 470, 760, 1050]) caja(0, y, 16, y + 18, 2.7, mat(ROJO, { roughness: 0.5 }));
-  for (const y of [1120, 1172]) { caja(4, y, 40, y + 48, 2.05, mat(ROJO, { roughness: 0.4 })); caja(39, y + 5, 41, y + 43, 1.5, plano(0xbfe6f5), 0.3, scene, false); for (let i = 0; i < 4; i++) caja(30, y + 8, 38, y + 40, 0.03, mat(0xdddddd), 0.42 + i * 0.36); }
+  for (let y = 180; y < H - 300; y += 290) caja(0, y, 16, y + 18, 2.7, mat(ROJO, { roughness: 0.5 }));
+  for (const y of [H - 240, H - 188]) { caja(4, y, 40, y + 48, 2.05, mat(ROJO, { roughness: 0.4 })); caja(39, y + 5, 41, y + 43, 1.5, plano(0xbfe6f5), 0.3, scene, false); for (let i = 0; i < 4; i++) caja(30, y + 8, 38, y + 40, 0.03, mat(0xdddddd), 0.42 + i * 0.36); }
 
   // ---------- Terraza con quitasoles ----------
-  for (const x of [110, 300, 490]) { const y = 1440; cilindro(0.55, 0.55, 0.04, mat(0xc9cdd2, { metalness: 0.3, roughness: 0.4 }), x, y, 0.72); cilindro(0.05, 0.05, 0.72, mat(0x8d9197), x, y); cilindro(0.025, 0.025, 2.3, mat(0x8d9197), x, y); const q = cilindro(0.01, 0.95, 0.38, mat(ROJO, { roughness: 0.6 }), x, y, 2.05, 8); q.castShadow = true; for (const a of [0, 1.6, 3.2, 4.7]) poner('chair_A', x + Math.cos(a) * 34, y + Math.sin(a) * 34, { s: 0.6, giro: -a - Math.PI / 2, color: 0x9aa0a6 }); }
+  for (const x of [110, 300, 490]) { const y = H + 80; cilindro(0.55, 0.55, 0.04, mat(0xc9cdd2, { metalness: 0.3, roughness: 0.4 }), x, y, 0.72); cilindro(0.05, 0.05, 0.72, mat(0x8d9197), x, y); cilindro(0.025, 0.025, 2.3, mat(0x8d9197), x, y); const q = cilindro(0.01, 0.95, 0.38, mat(ROJO, { roughness: 0.6 }), x, y, 2.05, 8); q.castShadow = true; for (const a of [0, 1.6, 3.2, 4.7]) poner('chair_A', x + Math.cos(a) * 34, y + Math.sin(a) * 34, { s: 0.6, giro: -a - Math.PI / 2, color: 0x9aa0a6 }); }
 
   // ---------- Baños y sala del servidor (arriba a la izquierda) ----------
   const tabique = mat(0xf4f1ec);
@@ -105,17 +106,18 @@ export async function montar(host, P) {
   for (const [id, [y1, y2]] of Object.entries(P.ZONA)) {
     const zona = suelo(740, y1 + 4, 990, y2 - 4, zonaMat(id === 'caja' ? 0xd2c8b9 : 0xddd5c8), 0.008);
     const caja_ = id === 'caja';
-    const a1 = caja_ ? 1080 : y1 + 14, a2 = caja_ ? 1300 : y2 - 14;
+    const a1 = caja_ ? H - 280 : y1 + 14, a2 = caja_ ? H - 60 : y2 - 14;
     caja(744, a1, 790, a2, ALTO_MESON - 0.05, mat(caja_ ? NEGRO : ROJO, { roughness: 0.5 })); caja(740, a1 - 3, 794, a2 + 3, 0.05, mat(caja_ ? 0x2c2c2e : 0xf2f2f2, { roughness: 0.35 }), ALTO_MESON - 0.05);
     const m = (y1 + y2) / 2, e = { zona, papeles: [], base: zona.material.color.clone() };
-    if (caja_) { caja(752, 1168, 782, 1196, 0.12, mat(NEGRO, { roughness: 0.3 }), ALTO_MESON); caja(764, 1172, 766, 1192, 0.22, mat(0x222222), ALTO_MESON + 0.1); caja(763, 1172, 764, 1192, 0.18, plano(0x9fd0ff), ALTO_MESON + 0.13, scene, false); poner('menu', 767, 1110, { s: 0.6, desde: ALTO_MESON, giro: -Math.PI / 2 }); }
+    if (caja_) { caja(752, H - 192, 782, H - 164, 0.12, mat(NEGRO, { roughness: 0.3 }), ALTO_MESON); caja(764, H - 188, 766, H - 168, 0.22, mat(0x222222), ALTO_MESON + 0.1); caja(763, H - 188, 764, H - 168, 0.18, plano(0x9fd0ff), ALTO_MESON + 0.13, scene, false); poner('menu', 767, H - 250, { s: 0.6, desde: ALTO_MESON, giro: -Math.PI / 2 }); }
     else {
       caja(752, m - 16, 784, m + 16, 0.2, mat(0x3a3a3c, { roughness: 0.4 }), ALTO_MESON); // la impresora de comandas
       for (let i = 0; i < 3; i++) { const p = caja(756, m - 12, 778, m + 6, 0.012, mat(0xffffff, { roughness: 0.9 }), ALTO_MESON + 0.21 + i * 0.03, scene, false); p.visible = false; p.userData.s = 0; e.papeles.push(p); }
       const arriba = { desde: ALTO_MESON, s: 0.5 };
-      if (id === 'plancha') { poner('stove_multi_countertop', 767, y1 + 55, { ...arriba, s: 0.55 }); poner('plate', 767, y2 - 50, arriba); poner('food_burger', 767, y2 - 50, { ...arriba, s: 0.42 }); }
-      if (id === 'pizzas') { poner('pot_A', 767, y1 + 45, { ...arriba, s: 0.4 }); poner('plate', 767, y2 - 45, arriba); cilindro(0.3, 0.3, 0.04, mat(0xe2a04a), 767, y2 - 45, ALTO_MESON + 0.05); }
-      if (id === 'cafeteria') { poner('dishrack_plates', 767, y1 + 50, { ...arriba, s: 0.45 }); poner('ketchup', 760, y2 - 50, { ...arriba, s: 0.45 }); poner('mustard', 775, y2 - 40, { ...arriba, s: 0.45 }); }
+      const tipoE = /pizza/i.test(id) ? 'pizza' : /caf|beb|barra|bar|trago|jugo/i.test(id) ? 'bebida' : 'cocina';
+      if (tipoE === 'cocina') { poner('stove_multi_countertop', 767, y1 + 55, { ...arriba, s: 0.55 }); poner('plate', 767, y2 - 50, arriba); poner('food_burger', 767, y2 - 50, { ...arriba, s: 0.42 }); }
+      if (tipoE === 'pizza') { poner('pot_A', 767, y1 + 45, { ...arriba, s: 0.4 }); poner('plate', 767, y2 - 45, arriba); cilindro(0.3, 0.3, 0.04, mat(0xe2a04a), 767, y2 - 45, ALTO_MESON + 0.05); }
+      if (tipoE === 'bebida') { poner('dishrack_plates', 767, y1 + 50, { ...arriba, s: 0.45 }); poner('ketchup', 760, y2 - 50, { ...arriba, s: 0.45 }); poner('mustard', 775, y2 - 40, { ...arriba, s: 0.45 }); }
       // el mesón de atrás, donde trabaja la cocina
       caja(930, y1 + 20, 985, y2 - 20, 0.9, mat(0xe9e4dc, { roughness: 0.5 })); caja(928, y1 + 18, 987, y2 - 18, 0.04, mat(0xb9b4ac, { metalness: 0.4, roughness: 0.3 }), 0.9);
     }
@@ -138,26 +140,56 @@ export async function montar(host, P) {
     sandwich: () => { const g = MOD.food_dinner.clone(); g.scale.setScalar(0.38); return g; } };
   const lugares = [[-0.35, -0.12], [0.35, 0.1], [0, 0.18], [-0.1, -0.2], [0.4, -0.18]];
 
-  // ---------- Las personas: figuras ilustradas de pie, con su sombra ----------
-  const GENTE = {}, ALTO = { pareja: 2.05, abuelo: 2.05, cocinero: 2.1, cocinera: 2.1 };
-  function persona(k, img) {
-    const m = new THREE.SpriteMaterial({ map: TEX[img], alphaTest: 0.5, side: THREE.DoubleSide, transparent: true, opacity: 1 }); m.alphaToCoverage = true;
-    const sp = new THREE.Sprite(m); sp.center.set(0.5, 0.02); scene.add(sp);
-    const so = new THREE.Mesh(PISO, new THREE.MeshBasicMaterial({ map: sombraTex, transparent: true, depthWrite: false })); so.scale.set(1.1, 1, 0.7); scene.add(so);
-    return GENTE[k] = { sp, so, img: '', x: 0, y: 0, de: null, a: null, t0: 0, dur: 0, mira: 1, camina: false, fase: Math.random() * 6 };
+  // ---------- Las personas: personajes 3D animados. Caminan, se sientan, llevan el plato y cocinan ----------
+  const GENTE = {}, BRAZOS = /^arm-/;
+  const soloBrazos = (c, si) => { const k = c.clone(); k.tracks = k.tracks.filter(t => BRAZOS.test(t.name) === si); return k; };
+  function cuerpo(modelo, nino) {
+    // Todos miden 0,7 en el archivo; sin frustumCulled = false, Three los esconde antes de animarlos.
+    const g = PERS[modelo], o = THREE.clonarEsqueleto(g.scene); o.scale.setScalar((nino ? 1.1 : 1.5) / 0.7); o.traverse(m => { if (m.isMesh) m.frustumCulled = false; }); scene.add(o);
+    const mixer = new THREE.AnimationMixer(o), clip = n => g.animations.find(a => a.name === n), acc = {};
+    for (const n of ['idle', 'walk', 'sit', 'interact-right', 'emote-yes']) if (clip(n)) acc[n] = mixer.clipAction(clip(n)); acc.sostener = mixer.clipAction(clip('holding-both'));
+    acc.piernas = mixer.clipAction(soloBrazos(clip('walk'), false)); acc.llevar = mixer.clipAction(soloBrazos(clip('holding-both'), true));
+    const torso = o.getObjectByName('torso'), bandeja = new THREE.Group(); // la bandeja con el plato, entre las manos
+    const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.012, 24), mat(0xd9d9db, { metalness: 0.5, roughness: 0.3 })), b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 20), mat(0xe2a04a)); b2.position.y = 0.014; bandeja.add(b1, b2); bandeja.position.set(0, 0.1, 0.16); bandeja.visible = false; torso.add(bandeja);
+    const so = new THREE.Mesh(PISO, new THREE.MeshBasicMaterial({ map: sombraTex, transparent: true, depthWrite: false })); so.scale.set(1, 1, 1); scene.add(so);
+    return { o, mixer, acc, bandeja, so, ahora: null, giro: 0, quiere: 0 };
   }
-  function vestir(g, img) { if (g.img === img) return; g.img = img; const t = TEX[img], a = ALTO[img] || 2.2; g.sp.material.map = t; g.sp.material.needsUpdate = true; g.alto = a; g.ancho = a * t.image.width / t.image.height; }
+  function animar(c, n, brazos) {
+    const clave = n + (brazos ? '+' : ''); if (c.ahora === clave) return; c.ahora = clave;
+    const nuevas = brazos ? [c.acc.piernas, c.acc.llevar] : [c.acc[n] || c.acc.idle];
+    for (const a of Object.values(c.acc)) if (!nuevas.includes(a) && a.isRunning()) a.fadeOut(0.25);
+    for (const a of nuevas) { a.reset().setEffectiveWeight(1).fadeIn(0.25).play(); }
+  }
+  function persona(k, p) {
+    const lista = [].concat(p.modelo), g = GENTE[k] = { cuerpos: lista.map((m, i) => cuerpo(m, p.nino?.includes(i))), x: p.x, y: p.y, de: null, a: { x: p.x, y: p.y }, t0: 0, dur: 0 };
+    if (p.baston) { const b = MOD.baston.clone(); const brazo = g.cuerpos[0].o.getObjectByName('arm-right'); b.position.set(-0.02, -0.2, 0.04); brazo.add(b); }
+    return g;
+  }
+  // Un punto a cierta distancia detrás del primero del grupo, siguiendo su huella
+  function atras(g, dist) { const h = g.huella; let d = 0; for (let j = 1; j < h.length; j++) { d += Math.hypot(h[j].x - h[j - 1].x, h[j].z - h[j - 1].z); if (d >= dist) return h[j]; } return h[h.length - 1] || { x: X(g.x), z: Z(g.y) }; }
+  // Las sillas de cada mesa, para sentar a los clientes cuando llegan (frente a la mesa)
+  const SILLAS = P.mesas.map(m => [[-15, 34, Math.PI], [15, 34, Math.PI], [-15, -34, 0], [15, -34, 0]].map(([dx, dy, giro]) => ({ x: m.x + dx, y: m.y + dy, giro, mesa: m })));
+  // Las otras mesas con gente (las del ejemplo) también tienen comensales sentados
+  const RELLENO = P.relleno || [], COMENSALES = {};
+  function comensales(n, hay) {
+    let c = COMENSALES[n]; if (!hay) { if (c) c.forEach(x => { x.o.visible = x.so.visible = false; }); return; }
+    const sillas = SILLAS[n - 1];
+    if (!c) { const cuantos = 2 + (n % 2); c = COMENSALES[n] = Array.from({ length: cuantos }, (_, i) => { const x = cuerpo(RELLENO[(n * 3 + i) % RELLENO.length]); const s = sillas[(i * 3 + n) % 4]; x.o.position.set(X(s.x), 0.3, Z(s.y)); x.o.rotation.y = x.giro = x.quiere = s.giro; animar(x, 'sit'); x.so.position.set(x.o.position.x, 0.015, x.o.position.z); return x; }); }
+    c.forEach(x => { x.o.visible = x.so.visible = true; });
+  }
+  const sillaCerca = (x, y) => { let mejor = null, d0 = 30; for (const s of SILLAS) { const d = Math.hypot(s[0].x - x, s[0].y - y); if (d < d0) { d0 = d; mejor = s; } } return mejor; };
 
   // ---------- La cámara: gira, se acerca y se mueve con suavidad ----------
   const objetivo = new THREE.Vector3(), cam = { az: -0.5, el: 0.9, dist: 50, t: new THREE.Vector3() }, ahora = { az: -0.5, el: 0.9, dist: 50, t: new THREE.Vector3() };
-  const centro0 = new THREE.Vector3(X(560), 0, Z(780));
-  function encuadre() { const a = camera.aspect, v = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); return Math.max(19 / v, 15 / (v * a)) * 1.02; }
+  const centro0 = new THREE.Vector3(X(560), 0, Z(H * 0.57));
+  function encuadre() { const a = camera.aspect, v = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); return Math.max(19 / v, 15 / (v * a)) * 1.02 * (H + 180) / 1540; }
   function centrar(ya) { cam.az = -0.42; cam.el = 0.94; cam.dist = encuadre() * 0.8; cam.t.copy(centro0); if (ya) { Object.assign(ahora, { az: cam.az, el: cam.el, dist: cam.dist }); ahora.t.copy(cam.t); } }
   const camara = {
     girar(dx, dy) { cam.az -= dx * 0.006; cam.el = Math.min(1.45, Math.max(0.28, cam.el + dy * 0.005)); },
     zoom(f) { const e = encuadre(); cam.dist = Math.min(e * 1.5, Math.max(e * 0.18, cam.dist / f)); },
-    mover(dx, dy) { const k = cam.dist * 0.0013, s = Math.sin(cam.az), c = Math.cos(cam.az); cam.t.x += (-dx * c - dy * s) * k; cam.t.z += (dx * s - dy * c) * k; cam.t.x = Math.max(-16, Math.min(16, cam.t.x)); cam.t.z = Math.max(-20, Math.min(22, cam.t.z)); },
+    mover(dx, dy) { const k = cam.dist * 0.0013, s = Math.sin(cam.az), c = Math.cos(cam.az); cam.t.x += (-dx * c - dy * s) * k; cam.t.z += (dx * s - dy * c) * k; cam.t.x = Math.max(-16, Math.min(16, cam.t.x)); cam.t.z = Math.max(-H * S / 2 - 3, Math.min(H * S / 2 + 5, cam.t.z)); },
     centrar: () => centrar(false),
+    mirar(x, y, f = 0.3) { cam.t.set(X(x), 0, Z(y)); cam.dist = encuadre() * f; },
   };
 
   // ---------- Tamaño ----------
@@ -169,13 +201,14 @@ export async function montar(host, P) {
   function actualizar(d) {
     for (const m of d.mesas) { const o = MESAS[m.n]; if (!o) continue; o.quiere = COLOR[m.estado] != null ? 1 : 0; if (o.quiere) o.halo.material.color.setHex(COLOR[m.estado]);
       const sv = (d.servido[m.n] || []).join(); if (sv !== o.servido) { o.servido = sv; o.platos.clear(); (d.servido[m.n] || []).forEach((n, i) => { const p = plato[n]?.(); if (p) { p.position.set(lugares[i % 5][0], 0, lugares[i % 5][1]); o.platos.add(p); } }); } }
+    const delGuion = new Set(Object.values(d.gente).filter(p => p.rol === 'cliente').map(p => sillaCerca(p.x, p.y)?.[0].mesa.n));
+    for (const m of d.mesas) comensales(m.n, m.estado !== 'libre' && !delGuion.has(m.n));
     for (const [id, e] of Object.entries(ESTS)) { const v = d.est[id] || {}; e.quiere = id === 'caja' ? (d.cajaAlerta ? 0xf2b7b1 : null) : v.listas ? 0xbfe8cb : null; e.cola = Math.min(v.espera || 0, 3); }
     const t = performance.now();
     for (const [k, p] of Object.entries(d.gente)) {
-      const g = GENTE[k] || persona(k, p.img); vestir(g, p.img); g.rol = p.rol;
-      if (!g.a || p.ms === 0 && (g.a.x !== p.x || g.a.y !== p.y)) { g.x = p.x; g.y = p.y; g.a = { x: p.x, y: p.y }; g.dur = 0; }
+      const g = GENTE[k] || persona(k, p); g.rol = p.rol; g.lleva = !!p.lleva; g.trabaja = p.est ? (d.est[p.est]?.espera || 0) > 0 : false; g.asiente = !!p.asiente;
+      if (p.ms === 0 && (g.a.x !== p.x || g.a.y !== p.y)) { g.x = p.x; g.y = p.y; g.a = { x: p.x, y: p.y }; g.dur = 0; }
       else if (g.a.x !== p.x || g.a.y !== p.y) { g.de = { x: g.x, y: g.y }; g.a = { x: p.x, y: p.y }; g.t0 = t; g.dur = p.ms || 600; }
-      if (p.mira) g.mira = p.mira; g.fuera = p.y > 1365;
     }
   }
 
@@ -194,13 +227,25 @@ export async function montar(host, P) {
       e.papeles.forEach((p, i) => { const q = i < e.cola ? 1 : 0; p.userData.s += (q - p.userData.s) * Math.min(1, dt * 7); p.visible = p.userData.s > 0.02; p.scale.z = Math.max(0.001, p.userData.s * 18 * S); }); }
     for (const l of leds) l.material.color.setHSL(0.38, 0.7, 0.35 + 0.2 * Math.abs(Math.sin(t / 300 + l.position.y * 9)));
     for (const g of Object.values(GENTE)) {
-      let anda = false;
-      if (g.dur && g.de) { const k = Math.min(1, (t - g.t0) / g.dur); g.x = g.de.x + (g.a.x - g.de.x) * k; g.y = g.de.y + (g.a.y - g.de.y) * k; anda = k < 1; if (!anda) g.dur = 0; }
-      const salto = anda ? Math.abs(Math.sin(t / 130 + g.fase)) * 0.07 : 0;
-      g.sp.position.set(X(g.x), salto, Z(g.y)); g.sp.scale.set(g.ancho * (g.mira < 0 ? -1 : 1), g.alto, 1); g.sp.material.rotation = anda ? Math.sin(t / 130 + g.fase) * 0.035 : 0;
-      const op = g.sp.material.opacity, q = g.fuera ? 0 : 1; g.sp.material.opacity = op + (q - op) * Math.min(1, dt * 6); g.so.material.opacity = g.sp.material.opacity;
-      g.so.position.set(X(g.x), 0.015, Z(g.y)); g.sp.visible = g.sp.material.opacity > 0.02;
+      let anda = false, dx = 0, dy = 0;
+      if (g.dur && g.de) { const k = Math.min(1, (t - g.t0) / g.dur); const nx = g.de.x + (g.a.x - g.de.x) * k, ny = g.de.y + (g.a.y - g.de.y) * k; dx = g.a.x - g.de.x; dy = g.a.y - g.de.y; g.x = nx; g.y = ny; anda = k < 1; if (!anda) g.dur = 0; }
+      const h = g.huella ||= []; const ult = h[0]; if (!ult || Math.hypot(ult.x - X(g.x), ult.z - Z(g.y)) > 0.05) { h.unshift({ x: X(g.x), z: Z(g.y) }); h.length = Math.min(h.length, 200); }
+      const fuera = g.y > H + 25, silla = !anda && g.rol === 'cliente' ? sillaCerca(g.x, g.y) : null;
+      g.cuerpos.forEach((c, i) => {
+        c.o.visible = c.so.visible = !fuera;
+        if (silla) { const s = silla[i % 4]; c.o.position.set(X(s.x), 0.3, Z(s.y)); c.quiere = s.giro; animar(c, 'sit'); }
+        else {
+          // en grupo caminan en fila: cada uno pisa por donde pasó el de adelante
+          const q = i ? atras(g, i * 0.95) : { x: X(g.x), z: Z(g.y) }; c.o.position.set(q.x, 0, q.z);
+          if (anda) { const pv = c.previo || q; if (Math.hypot(q.x - pv.x, q.z - pv.z) > 0.002) c.quiere = Math.atan2(q.x - pv.x, q.z - pv.z); c.previo = { ...q }; animar(c, 'walk', g.lleva); c.acc.piernas.timeScale = c.acc.walk.timeScale = 1.5; }
+          else animar(c, g.lleva ? 'sostener' : g.trabaja ? 'interact-right' : g.asiente ? 'emote-yes' : 'idle');
+          if (!anda && g.rol === 'cocina') c.quiere = -Math.PI / 2; // de frente a su mesón
+        }
+        let d = c.quiere - c.giro; d = Math.atan2(Math.sin(d), Math.cos(d)); c.giro += d * Math.min(1, dt * 10); c.o.rotation.y = c.giro;
+        c.bandeja.visible = g.lleva; c.so.position.set(c.o.position.x, 0.015, c.o.position.z); c.mixer.update(dt);
+      });
     }
+    for (const c of Object.values(COMENSALES)) for (const x of c) if (x.o.visible) x.mixer.update(dt);
     renderer.render(scene, camera);
   }
   requestAnimationFrame(cuadro);
@@ -208,6 +253,6 @@ export async function montar(host, P) {
   // Para los carteles y globos en HTML: dónde cae en pantalla un punto del dibujo (x, y en px; alto en unidades).
   const v = new THREE.Vector3();
   function aPantalla(x, y, alto) { v.set(X(x), alto, Z(y)).project(camera); return { x: (v.x + 1) / 2 * host.clientWidth, y: (1 - v.y) / 2 * host.clientHeight, ve: v.z < 1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2 }; }
-  function cabeza(k) { const g = GENTE[k]; if (!g) return null; const p = aPantalla(g.x, g.y, (g.alto || 1.7) + 0.08); p.ve = p.ve && !g.fuera; return p; }
-  return { actualizar, camara, aPantalla, cabeza };
+  function cabeza(k) { const g = GENTE[k]; if (!g) return null; const p = aPantalla(g.x, g.y, 1.8); p.ve = p.ve && g.y <= H + 25; return p; }
+  return { actualizar, camara, aPantalla, cabeza, escena: scene };
 }

@@ -43,6 +43,8 @@ export default {
   propina: 10,
   qrDirecto: true, // el pedido del QR va directo a cocina; el dueño puede pedir que el garzón lo apruebe antes
   acompana: 'cafeteria', // lo que conviene ofrecer con cada pedido
+  // El simulador 3D (simulador.html): qué mesas usa el guion y qué piden. Si falta, elige solo desde la carta.
+  simulador: { mesas: [6, 7], promo: 'Promo del día: Pizza Napolitana familiar', qr: [['sandwich.el-guameco', '', 'Sin mayo'], ['pizzas.napolitana', 'Familiar', ''], ['cafeteria.jugos-naturales', '', '']], garzon: [['cafeteria.te', ''], ['cafeteria.te', ''], ['reposteria.kuchen-nuez', 'Trozo']] },
   fondoCaja: 50000, // ejemplo
   gastosRapidos: ['Pan', 'Verduras', 'Gas', 'Aseo', 'Transporte'],
   // Promo de EJEMPLO: la real la pone el dueño desde su pantalla.
