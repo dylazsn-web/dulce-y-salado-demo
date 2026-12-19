@@ -222,8 +222,7 @@ export async function montar(host, P) {
   // ---------- Todo conectado: el sistema (el PC de la sala del servidor) une mesas, estaciones, garzones, caja y el celular del dueño.
   // Cada hecho viaja como una luz por un arco: de quien lo hace al sistema y del sistema a quien le toca. ----------
   const brillo = new THREE.SpriteMaterial({ map: halo, color: 0x8fd3ff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
-  const nucleo = new THREE.Sprite(brillo.clone()); nucleo.scale.setScalar(1.6); nucleo.position.set(X(233), 1.75, Z(273)); scene.add(nucleo);
-  const nucleoBola = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), new THREE.MeshBasicMaterial({ color: 0xbfe8ff })); nucleoBola.position.copy(nucleo.position); scene.add(nucleoBola);
+  const nucleo = new THREE.Object3D(); nucleo.position.set(X(233), 1.75, Z(273)); // el PC del sistema (sin luces encima)
   // El celular del dueño, flotando afuera del local: le llega todo lo que pasa
   const DUENO = { x: W + 90, y: 420 }, cel = new THREE.Group();
   const celCuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.15, 0.07), mat(0x1d1d1f, { roughness: 0.3, metalness: 0.4 })), celPantalla = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 1.02), new THREE.MeshBasicMaterial({ color: 0x2a6fd6 }));
@@ -241,29 +240,15 @@ export async function montar(host, P) {
   const arco = (a, b) => { const m = a.clone().lerp(b, 0.5); m.y += 1.6 + a.distanceTo(b) * 0.12; return new THREE.QuadraticBezierCurve3(a, m, b); };
   const BOLA = new THREE.SphereGeometry(0.16, 16, 12), VIAJES = [], COLOR_F = { pedido: 0xf2ae30, listo: 0x34d26a, aviso: 0xff5a4f, pago: 0x5aa9ff };
   // Un hecho que viaja: ruta = [desde, ..., hasta]; cada tramo dura ~0,8 s y el que sigue parte al llegar
+  // Sin cometas ni líneas: quien recibe algo hace un pequeño destello en el piso, y el celular del dueño se enciende
   function flujo(ruta, tipo = 'pedido') {
-    const color = COLOR_F[tipo] || 0xffffff, bola = new THREE.Mesh(BOLA, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35) }));
-    const luz = new THREE.Sprite(brillo.clone()); luz.material.color.setHex(color); luz.scale.setScalar(2.2);
-    const estela = Array.from({ length: 8 }, (_, i) => { const m = new THREE.Mesh(BOLA, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75 * (1 - i / 8), depthWrite: false })); m.scale.setScalar(0.85 * (1 - i / 9)); scene.add(m); return m; });
-    scene.add(bola, luz); VIAJES.push({ ruta, i: 0, t0: performance.now(), bola, luz, estela, color });
+    const color = COLOR_F[tipo] || 0xffffff, fin = ruta.at(-1);
+    setTimeout(() => { if (fin.dueno) celPantalla.material.color.setHex(color); else if (!fin.servidor) { const p = donde(fin); p.y = 0.05; onda(p, color); } }, 400);
   }
   const ondas = [];
   function onda(p, color) { const o = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.36, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide })); o.position.copy(p); o.userData.t0 = performance.now(); scene.add(o); ondas.push(o); }
   function moverViajes(t) {
-    const pulso = 1 + Math.sin(t / 380) * 0.08; nucleo.scale.setScalar(1.6 * pulso + (nucleo.userData.extra || 0)); nucleo.userData.extra = (nucleo.userData.extra || 0) * 0.93;
-    cel.rotation.y = Math.sin(t / 1400) * 0.35; celPantalla.material.color.lerp(new THREE.Color(0x2a6fd6), 0.04);
-    for (let k = VIAJES.length - 1; k >= 0; k--) {
-      const v = VIAJES[k], dur = 1000, u = Math.min(1, (t - v.t0) / dur), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-      const c = arco(donde(v.ruta[v.i]), donde(v.ruta[v.i + 1])), p = c.getPoint(e);
-      v.bola.position.copy(p); v.luz.position.copy(p); v.estela.forEach((m, i) => m.position.copy(c.getPoint(Math.max(0, e - (i + 1) * 0.035))));
-      if (u >= 1) {
-        const fin = donde(v.ruta[v.i + 1]); onda(fin, v.color);
-        if (v.ruta[v.i + 1].servidor) nucleo.userData.extra = 0.9;
-        if (v.ruta[v.i + 1].dueno) celPantalla.material.color.setHex(v.color);
-        v.i++; v.t0 = t;
-        if (v.i >= v.ruta.length - 1) { scene.remove(v.bola, v.luz, ...v.estela); VIAJES.splice(k, 1); }
-      }
-    }
+    cel.rotation.y = Math.sin(t / 1400) * 0.35; celPantalla.material.color.lerp(new THREE.Color(0x2a6fd6), 0.03);
     for (let k = ondas.length - 1; k >= 0; k--) { const o = ondas[k], u = (t - o.userData.t0) / 700; o.scale.setScalar(1 + u * 5); o.material.opacity = Math.max(0, 1 - u); if (u >= 1) { scene.remove(o); ondas.splice(k, 1); } }
   }
 

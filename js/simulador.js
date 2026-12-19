@@ -25,7 +25,7 @@ const medio = id => (ZONA[id][0] + ZONA[id][1]) / 2, estPos = Object.fromEntries
 const caja = { x: 712, y: H - 170 }, puerta = { x: 660, y: H + FONDO + 70 }, pasillo = 700;
 const M = n => mesas[n - 1];
 const G2 = (L.garzones || []).length > 1 ? 'g2' : 'g1';
-const INICIO = { g1: { x: 700, y: H - 350 }, ...(G2 === 'g2' ? { g2: { x: 700, y: 470 } } : {}), caja: { x: 860, y: H - 170 }, c1: { ...puerta }, c2: { ...puerta }, yo: { x: 860, y: H + FONDO + 55 } };
+const INICIO = { g1: { x: 700, y: H - 350 }, ...(G2 === 'g2' ? { g2: { x: 700, y: 470 } } : {}), caja: { x: 860, y: H - 170 }, c1: { ...puerta }, c2: { ...puerta }, yo: ANEXO ? { x: 790, y: H + 62 } : { x: 760, y: H + 45 } };
 // Quién es quién (personajes de Kenney Mini Characters): garzones de traje, cocineros de blanco, una familia y un abuelito con bastón
 const nombreGarzon = i => L.garzones?.[i] || 'Garzón ' + (i + 1);
 const gente = { g1: { rol: 'garzon', nombre: nombreGarzon(0), chapa: '1', modelo: 'male-d' }, ...(G2 === 'g2' ? { g2: { rol: 'garzon', nombre: nombreGarzon(1), chapa: '2', modelo: 'female-d' } } : {}), caja: { rol: 'caja', nombre: 'Mostrador', modelo: 'female-a' }, c1: { rol: 'cliente', nombre: 'Clientes', modelo: ['female-f', 'female-b', 'male-f'], nino: [2] }, c2: { rol: 'cliente', nombre: 'Cliente', modelo: 'male-b', baston: true }, yo: { rol: 'cliente', nombre: 'Usted', chapa: 'Usted', modelo: 'male-a', siempre: true } };
