@@ -51,3 +51,4 @@
 .sim-vivo__qrs { display: flex; gap: 12px; margin-top: 12px; align-items: flex-start; }
 .sim-qr { display: grid; justify-items: center; gap: 6px; padding: 8px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px #0000001a; transition: transform 200ms var(--resorte-suave, ease); } .sim-qr svg { width: 96px; height: 96px; display: block; } .sim-qr span { font-size: var(--t-xs); font-weight: var(--peso-fuerte); color: #1a1917; }
 .sim-qr.es-grande svg { width: 230px; height: 230px; } .sim-qr:active { transform: scale(0.97); }
+.sim-etq--sistema { background: #0d2a44ee; color: #fff; } .sim-etq--sistema small { color: #bfe3ff; }

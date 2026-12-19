@@ -123,7 +123,7 @@ function elegir() {
 }
 async function guion() {
   corriendo = true; T.reiniciar(); registro = []; for (const k in servido) delete servido[k]; for (const k in INICIO) Object.assign(gente[k], INICIO[k], { ms: 0 }); paso.n = 0; repintar(); await espera(400);
-  const { qr, gz, a: A, b: B } = elegir(), cuantos = n => n === 1 ? 'un' : n === 2 ? 'dos' : n;
+  const { qr, gz, a: A, b: B } = elegir(); atiende[A] = 'g1'; atiende[B] = G2; const cuantos = n => n === 1 ? 'un' : n === 2 ? 'dos' : n;
   narrar('Llega una familia', `Se sientan en la mesa ${A}. Ahí encuentran la tarjeta con el código QR.`); await ir('c1', silla(A)); await espera(900);
   narrar('Piden con el celular', 'Escanean el QR, miran la carta con fotos y las promos, eligen y mandan el pedido.'); dice('c1', CFG.promo || (L.promo?.titulo ? 'Promo del día: ' + L.promo.titulo : 'Pedimos desde la mesa'), 3000); await espera(3200);
   const p1 = T.emitir('pedido', { canal: 'qr', mesa: A, items: qr.map(([pid, v, nota], i) => item('q' + i, pid, v, nota)) }); sonar.enviar(); await espera(500);
@@ -162,7 +162,7 @@ const silla = n => ({ x: M(n).x - 16, y: M(n).y + 36 }), alLado = n => ({ x: M(n
 async function vivo(f) { enVivo++; try { await f(); } finally { enVivo--; repintar(); } }
 async function sentarme() { if (Math.hypot(gente.yo.x - silla(VIVO).x, gente.yo.y - silla(VIVO).y) < 5) return; await ir('yo', silla(VIVO)); }
 // Llega su pedido: cada estación lo prepara, el garzón lo retira y se lo lleva a la mesa
-const pedidoVivo = p => vivo(async () => {
+const pedidoVivo = p => vivo(async () => { atiende[VIVO] = GV;
   narrar('¡Llegó su pedido!', `La mesa ${VIVO} pidió por QR. Cada estación recibe e imprime solo lo suyo.`); sentarme();
   if (p.estado === 'por-aprobar') { await espera(1500); T.emitir('aprobar', { pedido: p.id, por: gente[GV].nombre }); }
   const ests = [...new Set(p.items.map(i => i.estacion))];
@@ -177,7 +177,7 @@ const pedidoVivo = p => vivo(async () => {
   narrar('Ya está servido', 'Cuando quiera, pida la cuenta desde su celular: «Llamar», «Pedir la cuenta» y elija cómo paga.');
 });
 // Pide la cuenta (o llama al garzón): el garzón toma el aviso, va a la mesa y cobra en la caja
-const avisoVivo = o => vivo(async () => {
+const avisoVivo = o => vivo(async () => { atiende[VIVO] = GV;
   const a = T.s.avisos[o.mesa + '|' + o.tipo]; if (!a) return;
   T.emitir('voy', { key: a.key, aviso: a.id, por: gente[GV].nombre });
   const medio = L.medios.find(m => m.id === a.medio)?.nombre.toLowerCase() || 'efectivo';
@@ -190,6 +190,24 @@ const avisoVivo = o => vivo(async () => {
   T.emitir('avisoListo', { key: a.key, aviso: a.id }); sonar.pagado(); await espera(1500); delete servido[VIVO];
   narrar('Pagado y registrado', 'La caja cuadra sola y el dueño lo ve en su celular. La mesa queda libre.'); await espera(2500); await ir('yo', { ...puerta });
 });
+// ---------- Todo conectado: cada hecho del motor viaja como luz por la red del local (ver sim3d.js, flujo) ----------
+const atiende = {}; // qué garzón lleva cada mesa
+const quien = nombre => Object.keys(gente).find(k => gente[k].nombre === nombre) || 'g1';
+function verFlujo(s, qq) {
+  if (!v3 || qq.reinicio) return;
+  const SV = { servidor: 1 }, DU = { dueno: 1 }, gz = mesa => ({ gente: atiende[mesa] || 'g1' });
+  for (const o of qq.nuevos || []) {
+    const p = s.pedidos[o.pedido || o.id];
+    if (o.k === 'pedido' && p) { const desde = o.canal === 'qr' ? { mesa: o.mesa } : o.canal === 'mesa' ? { gente: quien(o.por) } : SV; for (const est of new Set(p.items.map(i => i.estacion))) v3.flujo([desde, SV, { est }], 'pedido'); v3.flujo([desde, SV, DU], 'pedido'); }
+    if (o.k === 'aprobar' && p) for (const est of new Set(p.items.map(i => i.estacion))) v3.flujo([SV, { est }], 'pedido');
+    if (o.k === 'estacion' && o.a === 'lista' && p) v3.flujo([{ est: o.est }, SV, p.mesa ? gz(p.mesa) : { caja: 1 }], 'listo');
+    if (o.k === 'aviso') v3.flujo([{ mesa: o.mesa }, SV, gz(o.mesa)], 'aviso');
+    if (o.k === 'voy') { const a = Object.values(s.avisos).find(x => x.id === o.aviso); if (a) v3.flujo([{ gente: quien(o.por) }, SV, { mesa: a.mesa }], 'listo'); }
+    if (o.k === 'pedirAnular') v3.flujo([{ gente: quien(o.por) }, SV, { caja: 1 }], 'aviso');
+    if (o.k === 'quitar' && p) { const i = p.items.find(x => x.lid === o.lid); v3.flujo([{ caja: 1 }, SV, i ? { est: i.estacion } : DU], 'aviso'); v3.flujo([{ caja: 1 }, SV, DU], 'aviso'); }
+    if (o.k === 'pagar') v3.flujo([{ caja: 1 }, SV, DU], 'pago');
+  }
+}
 function enVivoVer(s, qq) {
   for (const o of qq.nuevos || []) {
     if (atendidos.has(o.id)) continue;
@@ -210,7 +228,7 @@ const etq = (x, y, alto, html, clase = '', k = '') => `<div class="sim-etq ${cla
 function plano(s) {
   const pend = anulacionesPendientes(s).length;
   const carteles = [
-    etq(140, 120, 2.6, '<b>Baños</b>', 'sim-etq--chico', 'eb'), etq(290, 300, 1.9, '<b>Sala del servidor</b><small>PC con la boleta (SII)</small>', 'sim-etq--chico', 'es'),
+    etq(140, 120, 2.6, '<b>Baños</b>', 'sim-etq--chico', 'eb'), etq(233, 273, 2.35, '<b>El sistema</b><small>PC de la sala del servidor</small>', 'sim-etq--chico sim-etq--sistema', 'es'), etq(W + 90, 420, 3.35, '<b>Celular del dueño</b><small>Ve todo en vivo</small>', 'sim-etq--chico', 'edu'),
     etq(860, 200, 1.4, 'Pasillo del personal', 'sim-etq--chico', 'ep'), etq(660, H + 60, 1.3, 'Entrada', '', 'ee'),
     ...EST.map(([id, t]) => { const e = est(s, id), [y1, y2] = ZONA[id]; return etq(870, (y1 + y2) / 2, 2.3, `<b>${t}</b><small>${esc(L.estaciones.find(x => x.id === id).nombre)}</small>${e.listas ? `<em class="ok">${ico('check', 'ico--s')}Lista</em>` : e.espera ? `<em>${e.espera} en cola</em>` : ''}`, 'sim-etq--est', 'c' + id); }),
     etq(870, H - 170, 2.3, `<b>Caja</b><small>Mostrador</small>${pend ? `<em class="mal">${ico('alerta', 'ico--s')}Piden anular</em>` : ''}`, 'sim-etq--est', 'ccaja'),
@@ -260,5 +278,5 @@ let montando = false;
 arrancar('simulador', {
   vista,
   hechos: { empezar() { if (!corriendo) guion(); }, acercar() { v3?.camara.zoom(1.3); }, alejar() { v3?.camara.zoom(0.77); }, centrar() { v3?.camara.centrar(); }, pausa() { pausa = !pausa; repintar(); }, qrMesa() { qrGrande = qrGrande === 'mesa' ? '' : 'mesa'; repintar(); }, qrGarzon() { qrGrande = qrGrande === 'garzon' ? '' : 'garzon'; repintar(); } },
-  alCambiar(s, qq) { if (qq.reinicio) atendidos = new Set(); enVivoVer(s, qq); for (const o of qq.nuevos || []) { const c = contar(s, o); if (c) registro.push({ id: o.id, h: hora(o.ms), i: c[0], t: c[1] }); } },
+  alCambiar(s, qq) { if (qq.reinicio) atendidos = new Set(); verFlujo(s, qq); enVivoVer(s, qq); for (const o of qq.nuevos || []) { const c = contar(s, o); if (c) registro.push({ id: o.id, h: hora(o.ms), i: c[0], t: c[1] }); } },
 });
