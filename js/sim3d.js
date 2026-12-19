@@ -139,17 +139,29 @@ export async function montar(host, P) {
   const MESAS = {}, tapaMat = mat(0x18181a, { roughness: 0.35 }), pieMat = mat(0x2a2a2c, { metalness: 0.4, roughness: 0.4 });
   for (const me of P.mesas) {
     const { x, y } = me;
-    caja(x - 26, y - 17, x + 26, y + 17, 0.05, tapaMat, 0.55); cilindro(0.06, 0.06, 0.55, pieMat, x, y); cilindro(0.32, 0.36, 0.04, pieMat, x, y);
-    [[-13, -31, 0], [13, -31, 0], [-13, 31, Math.PI], [13, 31, Math.PI]].forEach(([dx, dy, g], i) => poner('chair_A', x + dx, y + dy, { s: 0.58, giro: g, color: (i + me.n) % 2 ? 0xd42027 : 0x2a2a2c }));
-    const h = new THREE.Mesh(PISO, new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, opacity: 0, color: 0xffffff })); h.scale.set(3.2, 1, 2.9); h.position.set(X(x), 0.012, Z(y)); scene.add(h);
+    caja(x - 34, y - 22, x + 34, y + 22, 0.05, tapaMat, 0.55); cilindro(0.06, 0.06, 0.55, pieMat, x, y); cilindro(0.32, 0.36, 0.04, pieMat, x, y);
+    [[-16, -36, 0], [16, -36, 0], [-16, 36, Math.PI], [16, 36, Math.PI]].forEach(([dx, dy, g], i) => poner('chair_A', x + dx, y + dy, { s: 0.58, giro: g, color: (i + me.n) % 2 ? 0xd42027 : 0x2a2a2c }));
+    const h = new THREE.Mesh(PISO, new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, opacity: 0, color: 0xffffff })); h.scale.set(3.8, 1, 3.4); h.position.set(X(x), 0.012, Z(y)); scene.add(h);
     const platos = new THREE.Group(); platos.position.set(X(x), 0.6, Z(y)); scene.add(platos);
-    MESAS[me.n] = { halo: h, platos, servido: '' };
+    MESAS[me.n] = { halo: h, platos, comida: '' };
   }
-  const plato = { jugo: () => { const g = new THREE.Group(); const v = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.22, 16), mat(0xf29a2e, { roughness: 0.2 })); v.position.y = 0.11; g.add(v); return g; },
-    te: () => { const g = new THREE.Group(); const v = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.055, 0.1, 16), mat(0xffffff, { roughness: 0.3 })); v.position.y = 0.05; g.add(v); return g; },
-    pizza: () => { const g = new THREE.Group(); const p = MOD.plate.clone(); p.scale.setScalar(0.62); g.add(p); const z = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.03, 24), mat(0xe2a04a)); z.position.y = 0.05; g.add(z); return g; },
-    sandwich: () => { const g = MOD.food_dinner.clone(); g.scale.setScalar(0.38); return g; } };
-  const lugares = [[-0.35, -0.12], [0.35, 0.1], [0, 0.18], [-0.1, -0.2], [0.4, -0.18]];
+  // ---------- La comida sobre la mesa: un modelo por cada cosa pedida (pizza, sándwich, completo, café, jugo, bebida, helado, kuchen) ----------
+  const M3 = (geo, m, y = 0) => { const me = new THREE.Mesh(geo, m); me.position.y = y; me.castShadow = true; return me; };
+  const conPlato = (...cosas) => { const g = new THREE.Group(); const p = MOD.plate.clone(); p.scale.setScalar(0.5); g.add(p, ...cosas); return g; };
+  const COMIDA = {
+    pizza: () => { const g = conPlato(M3(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 28), mat(0xe2a04a), 0.05), M3(new THREE.CylinderGeometry(0.19, 0.19, 0.012, 28), mat(0xc8402a), 0.07)); for (let i = 0; i < 5; i++) { const q = M3(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 10), mat(0xf4e3b5), 0.08); q.position.x = Math.cos(i * 1.3) * 0.11; q.position.z = Math.sin(i * 1.3) * 0.11; g.add(q); } return g; },
+    burger: () => { const g = conPlato(); const b = MOD.food_burger.clone(); b.scale.setScalar(0.24); b.position.y = 0.03; g.add(b); return g; },
+    completo: () => { const pan = M3(new THREE.CylinderGeometry(0.06, 0.06, 0.3, 14), mat(0xd9a45c), 0.08); pan.rotation.z = Math.PI / 2; const v = M3(new THREE.CylinderGeometry(0.035, 0.035, 0.34, 12), mat(0xb5432f), 0.12); v.rotation.z = Math.PI / 2; const t = M3(new THREE.BoxGeometry(0.28, 0.025, 0.06), mat(0x7cb342), 0.155); return conPlato(pan, v, t); },
+    kuchen: () => { const k = M3(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 16, 1, false, 0, 1.1), mat(0xe8c27a), 0.07); const t = M3(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 16, 1, false, 0, 1.1), mat(0x8b3a3a), 0.12); return conPlato(k, t); },
+    taza: () => { const g = new THREE.Group(); g.add(M3(new THREE.CylinderGeometry(0.1, 0.1, 0.012, 20), mat(0xffffff, { roughness: 0.3 }), 0.006), M3(new THREE.CylinderGeometry(0.065, 0.05, 0.09, 18), mat(0xffffff, { roughness: 0.3 }), 0.055), M3(new THREE.CylinderGeometry(0.058, 0.058, 0.005, 18), mat(0x5a3a22), 0.098)); return g; },
+    jugo: () => { const g = new THREE.Group(); g.add(M3(new THREE.CylinderGeometry(0.06, 0.05, 0.2, 16), mat(0xf29a2e, { roughness: 0.2 }), 0.1)); const pa = M3(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 6), mat(0xffffff), 0.24); pa.rotation.z = 0.3; g.add(pa); return g; },
+    lata: () => { const g = new THREE.Group(); g.add(M3(new THREE.CylinderGeometry(0.045, 0.045, 0.15, 16), mat(0xc4161c, { metalness: 0.5, roughness: 0.3 }), 0.075)); return g; },
+    botella: () => { const g = new THREE.Group(); g.add(M3(new THREE.CylinderGeometry(0.045, 0.045, 0.2, 14), mat(0x7fc4e8, { roughness: 0.15 }), 0.1), M3(new THREE.CylinderGeometry(0.02, 0.04, 0.06, 12), mat(0x7fc4e8, { roughness: 0.15 }), 0.23)); return g; },
+    helado: () => { const g = new THREE.Group(); g.add(M3(new THREE.CylinderGeometry(0.08, 0.03, 0.1, 16), mat(0xe8f2f7, { roughness: 0.1 }), 0.05)); [[0xf6d6e0, -0.03], [0x6b3e26, 0.03], [0xfff3c4, 0]].forEach(([c, x], i) => { const b = M3(new THREE.SphereGeometry(0.045, 14, 10), mat(c), 0.12 + (i === 2 ? 0.05 : 0)); b.position.x = x; g.add(b); }); return g; },
+    plato: () => { const g = MOD.food_dinner.clone(); g.scale.setScalar(0.3); return g; },
+  };
+  // 8 lugares sobre la cubierta: cuatro por lado, frente a cada silla
+  const lugares = [[-0.5, 0.25], [0.5, 0.25], [-0.5, -0.25], [0.5, -0.25], [-0.17, 0.27], [0.17, 0.27], [-0.17, -0.27], [0.17, -0.27]];
 
   // ---------- Las personas: personajes 3D animados. Caminan, se sientan, llevan el plato y cocinan ----------
   const GENTE = {}, BRAZOS = /^arm-/;
@@ -179,7 +191,7 @@ export async function montar(host, P) {
   // Un punto a cierta distancia detrás del primero del grupo, siguiendo su huella
   function atras(g, dist) { const h = g.huella; let d = 0; for (let j = 1; j < h.length; j++) { d += Math.hypot(h[j].x - h[j - 1].x, h[j].z - h[j - 1].z); if (d >= dist) return h[j]; } return h[h.length - 1] || { x: X(g.x), z: Z(g.y) }; }
   // Las sillas de cada mesa, para sentar a los clientes cuando llegan (frente a la mesa)
-  const SILLAS = P.mesas.map(m => [[-13, 31, Math.PI], [13, 31, Math.PI], [-13, -31, 0], [13, -31, 0]].map(([dx, dy, giro]) => ({ x: m.x + dx, y: m.y + dy, giro, mesa: m })));
+  const SILLAS = P.mesas.map(m => [[-16, 36, Math.PI], [16, 36, Math.PI], [-16, -36, 0], [16, -36, 0]].map(([dx, dy, giro]) => ({ x: m.x + dx, y: m.y + dy, giro, mesa: m })));
   // Las otras mesas con gente (las del ejemplo) también tienen comensales sentados
   const RELLENO = P.relleno || [], COMENSALES = {};
   function comensales(n, hay) {
@@ -211,7 +223,7 @@ export async function montar(host, P) {
   const COLOR = { ocupada: 0xf2ae30, listo: 0x1fc455, cuenta: 0xd92d20, llamando: 0xd92d20 };
   function actualizar(d) {
     for (const m of d.mesas) { const o = MESAS[m.n]; if (!o) continue; o.quiere = COLOR[m.estado] != null ? 1 : 0; if (o.quiere) o.halo.material.color.setHex(COLOR[m.estado]);
-      const sv = (d.servido[m.n] || []).join(); if (sv !== o.servido) { o.servido = sv; o.platos.clear(); (d.servido[m.n] || []).forEach((n, i) => { const p = plato[n]?.(); if (p) { p.position.set(lugares[i % 5][0], 0, lugares[i % 5][1]); o.platos.add(p); } }); } }
+      const sv = (m.comida || []).join(); if (sv !== o.comida) { o.comida = sv; o.platos.clear(); (m.comida || []).slice(0, 8).forEach((n, k) => { const p = (COMIDA[n] || COMIDA.plato)(); p.position.set(lugares[k][0], 0, lugares[k][1]); p.rotation.y = k * 1.7; o.platos.add(p); }); } }
     const delGuion = new Set(Object.values(d.gente).filter(p => p.rol === 'cliente').map(p => sillaCerca(p.x, p.y)?.[0].mesa.n));
     for (const m of d.mesas) comensales(m.n, m.estado !== 'libre' && !delGuion.has(m.n));
     for (const [id, e] of Object.entries(ESTS)) { const v = d.est[id] || {}; e.quiere = id === 'caja' ? (d.cajaAlerta ? 0xf2b7b1 : null) : v.listas ? 0xbfe8cb : null; e.cola = Math.min(v.espera || 0, 3); }

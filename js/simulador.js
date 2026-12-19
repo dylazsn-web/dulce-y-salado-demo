@@ -3,7 +3,7 @@
 // Cada simulador abre su propia sala, con internet: así el celular (QR de la mesa) y la app del garzón ven lo mismo.
 const q = new URLSearchParams(location.search); if (!q.get('sala')) { q.set('sala', 'sim-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), b => (b % 36).toString(36)).join('')); history.replaceState(null, '', '?' + q); }
 const P = await import('./piezas.js'), { L, esc, clp, ico, arrancar, repintar, sello, botonModo, enlace } = P;
-const { vistaMesa, comandas, anulacionesPendientes, totales } = await import('./nucleo.js');
+const { vistaMesa, comandas, anulacionesPendientes, totales, itemsDe } = await import('./nucleo.js');
 const { sonar, hora } = await import('./base.js');
 const { svgQR } = await import('./qr.js');
 let T; // el motor: se toma de piezas.js, que lo crea al arrancar
@@ -52,7 +52,7 @@ const libre = (() => {
   const r = 9; // medio cuerpo
   tapar(0, 0, W, 14); tapar(0, 0, 14, H + FONDO); tapar(W - 14, 0, W, H); tapar(0, 0, 525 + r, 375 + r); // muros, baños y sala del servidor
   tapar(740 - r, 380, W, H - 10); // estaciones y caja (el personal de cocina no camina)
-  for (const m of mesas) tapar(m.x - 30 - r, m.y - 44 - r, m.x + 30 + r, m.y + 44 + r);
+  for (const m of mesas) tapar(m.x - 36 - r, m.y - 46 - r, m.x + 36 + r, m.y + 46 + r);
   if (ANEXO) { tapar(ANEXO.x2 - r, H - 2, ANEXO.x2 + 12 + r, H + FONDO + 12); tapar(0, H + FONDO - r, ANEXO.x2 + 12, H + FONDO + 14); }
   tapar(ANEXO ? ANEXO.x2 : 0, H - 2, 620 - r, H + 12); tapar(700 + r, H - 2, W, H + 12); // fachada con la puerta (620 a 700)
   if (ANEXO) { tapar(ANEXO.x2, H + 105, 620 - r, H + 115); tapar(700 + r, H + 105, W, H + 115); } // la reja del frente, con su portón
@@ -124,19 +124,19 @@ function elegir() {
 async function guion() {
   corriendo = true; T.reiniciar(); registro = []; for (const k in servido) delete servido[k]; for (const k in INICIO) Object.assign(gente[k], INICIO[k], { ms: 0 }); paso.n = 0; repintar(); await espera(400);
   const { qr, gz, a: A, b: B } = elegir(), cuantos = n => n === 1 ? 'un' : n === 2 ? 'dos' : n;
-  narrar('Llega una familia', `Se sientan en la mesa ${A}. Ahí encuentran la tarjeta con el código QR.`); await ir('c1', { x: M(A).x - 15, y: M(A).y + 36 }); await espera(900);
+  narrar('Llega una familia', `Se sientan en la mesa ${A}. Ahí encuentran la tarjeta con el código QR.`); await ir('c1', silla(A)); await espera(900);
   narrar('Piden con el celular', 'Escanean el QR, miran la carta con fotos y las promos, eligen y mandan el pedido.'); dice('c1', CFG.promo || (L.promo?.titulo ? 'Promo del día: ' + L.promo.titulo : 'Pedimos desde la mesa'), 3000); await espera(3200);
   const p1 = T.emitir('pedido', { canal: 'qr', mesa: A, items: qr.map(([pid, v, nota], i) => item('q' + i, pid, v, nota)) }); sonar.enviar(); await espera(500);
   const estQR = [...new Set(qr.map(([pid]) => prod(pid).estacion))], nomEst = id => L.estaciones.find(e => e.id === id).nombre.toLowerCase();
   narrar('Cada estación imprime lo suyo', lista(estQR.map(id => `en ${nomEst(id)} sale ${lista(qr.filter(([pid]) => prod(pid).estacion === id).map(([pid]) => nom(pid)))}`)).replace(/^./, c => c.toUpperCase()) + '.'); await espera(4200);
   dice('g1', `Mesa ${A} pidió por QR`); await espera(2200);
-  narrar(`El garzón atiende la mesa ${B}`, 'Anota el pedido en su celular. Cada estación recibe su parte.'); await ir('c2', { x: M(B).x - 15, y: M(B).y + 36 }); await ir(G2, { x: M(B).x + 50, y: M(B).y });
+  narrar(`El garzón atiende la mesa ${B}`, 'Anota el pedido en su celular. Cada estación recibe su parte.'); await ir('c2', silla(B)); await ir(G2, alLado(B));
   dice(G2, `Mesa ${B}: ${cuantos(2)} ${nom(gz[0][0])} y ${nom(gz[2][0])}`); await espera(1400);
   const p2 = T.emitir('pedido', { canal: 'mesa', mesa: B, por: gente[G2].nombre, items: gz.map(([pid, v], i) => item('g' + i, pid, v)) }); sonar.enviar(); await espera(2600);
   // La estación que termina primero: la última del pedido QR (normalmente, bebidas)
   const e1 = estQR.at(-1), resto = estQR.slice(0, -1), lo1 = qr.filter(([pid]) => prod(pid).estacion === e1).map(([pid]) => nom(pid));
   narrar(`${L.estaciones.find(e => e.id === e1).nombre} termina primero`, 'Marcan «listo» y al garzón le suena el celular con la mesa exacta.'); T.emitir('estacion', { pedido: p1.id, est: e1, a: 'lista' }); sonar.listo(); dice('g1', `¡${lista(lo1).replace(/^./, c => c.toUpperCase())} listo para la mesa ${A}!`, 3200); await espera(1600);
-  await ir('g1', { ...estPos[e1] }); lleva.g1 = true; repintar(); await ir('g1', { x: M(A).x + 50, y: M(A).y }); T.emitir('estacion', { pedido: p1.id, est: e1, a: 'entregada' }); servido[A] = [tipo(e1)]; delete lleva.g1; repintar(); await espera(900);
+  await ir('g1', { ...estPos[e1] }); lleva.g1 = true; repintar(); await ir('g1', alLado(A)); T.emitir('estacion', { pedido: p1.id, est: e1, a: 'entregada' }); servido[A] = [tipo(e1)]; delete lleva.g1; repintar(); await espera(900);
   const dup = nom(gz[1][0]);
   narrar(`Hay ${dup.endsWith('a') ? 'una' : 'un'} ${dup} de más`, `El garzón pide anular ${dup} de la mesa ${B}. En la caja deciden si lo anulan.`); dice(G2, `Pedí anular ${dup}`); T.emitir('pedirAnular', { pedido: p2.id, lid: 'g1', por: gente[G2].nombre }); await espera(2400);
   dice('caja', `Anulo ${dup}. Se pidió dos veces.`, 3000); await espera(1400); T.emitir('quitar', { pedido: p2.id, lid: 'g1', por: 'Mostrador', motivo: 'Se pidió dos veces' }); sonar.quitar();
@@ -144,7 +144,7 @@ async function guion() {
   if (resto.length) {
     narrar(`Sale ${lista(resto.flatMap(id => qr.filter(([pid]) => prod(pid).estacion === id).map(([pid]) => nom(pid))))}`, `Cada estación marca lo suyo. Cuando está todo, al garzón le avisa y lo lleva a la mesa ${A}.`);
     for (const id of resto) { T.emitir('estacion', { pedido: p1.id, est: id, a: 'lista' }); await espera(900); } sonar.listo(); dice('g1', `¡Mesa ${A} lista!`); await espera(1000);
-    for (const id of [...resto].reverse()) await ir('g1', { ...estPos[id] }); lleva.g1 = true; repintar(); await ir('g1', { x: M(A).x + 50, y: M(A).y });
+    for (const id of [...resto].reverse()) await ir('g1', { ...estPos[id] }); lleva.g1 = true; repintar(); await ir('g1', alLado(A));
     for (const id of resto) T.emitir('estacion', { pedido: p1.id, est: id, a: 'entregada' }); servido[A] = [tipo(e1), ...resto.map(tipo)]; delete lleva.g1; repintar(); await espera(1800);
   }
   narrar('Piden la cuenta desde el celular', 'Sin levantar la mano. La caja marca el pago y la mesa queda libre. La boleta sigue en su sistema de siempre.'); T.emitir('aviso', { mesa: A, tipo: 'cuenta', medio: 'tarjeta', partes: 1 }); sonar.llamado(); dice('c1', 'La cuenta, con tarjeta'); await espera(2400);
@@ -158,7 +158,7 @@ const base = L.publicada && !/^(localhost|127\.)/.test(location.hostname) ? L.pu
 const urlDe = pag => new URL(pag + (pag.includes('?') ? '&' : '?') + 'sala=' + encodeURIComponent(sala), base).href;
 const URL_MESA = urlDe('mesa.html?mesa=' + VIVO), URL_GARZON = urlDe('garzon.html');
 let qrGrande = '', atendidos = new Set();
-const silla = n => ({ x: M(n).x - 13, y: M(n).y + 31 }), alLado = n => ({ x: M(n).x + 50, y: M(n).y });
+const silla = n => ({ x: M(n).x - 16, y: M(n).y + 36 }), alLado = n => ({ x: M(n).x + 56, y: M(n).y });
 async function vivo(f) { enVivo++; try { await f(); } finally { enVivo--; repintar(); } }
 async function sentarme() { if (Math.hypot(gente.yo.x - silla(VIVO).x, gente.yo.y - silla(VIVO).y) < 5) return; await ir('yo', silla(VIVO)); }
 // Llega su pedido: cada estación lo prepara, el garzón lo retira y se lo lleva a la mesa
@@ -224,7 +224,15 @@ function plano(s) {
   <div class="sim-camara"><button type="button" data-a="acercar" aria-label="Acercar">${ico('mas')}</button><button type="button" data-a="alejar" aria-label="Alejar">${ico('menos')}</button><button type="button" data-a="centrar" aria-label="Volver a la vista inicial">${ico('reiniciar')}</button></div><p class="sim-ayuda">Arrastre para girar · pellizque para acercar · dos dedos para mover</p></div>`;
 }
 // Lo que la escena 3D necesita saber del momento: estado de mesas y estaciones, la gente y lo servido.
-const datos3d = s => ({ mesas: mesas.map(m => ({ n: m.n, estado: vistaMesa(s, m.n).estado })), est: Object.fromEntries(EST.map(([id]) => [id, est(s, id)])), cajaAlerta: anulacionesPendientes(s).length > 0,
+// Qué modelo de comida corresponde a cada producto (por su categoría y nombre)
+const comidaDe = i => { const id = i.pid, c = id.split('.')[0];
+  if (c === 'pizzas') return 'pizza'; if (c === 'completos') return 'completo'; if (c === 'reposteria') return 'kuchen'; if (c === 'helados') return 'helado';
+  if (/sandwich|hamburguesa|lomito/.test(c)) return 'burger';
+  if (/jugo|batido|limonada/.test(id)) return 'jugo'; if (/bebida|aquarius|lata/.test(id)) return 'lata'; if (/mineral/.test(id)) return 'botella';
+  if (c === 'cafeteria' || /cafe|te|tragos/.test(c)) return 'taza'; return 'plato'; };
+const comidaMesa = (s, n) => { const c = s.cuentas[s.mesas[n]?.cuenta]; if (!c) return []; const ahora = Date.now();
+  return itemsDe(s, c).filter(i => !i.quitado && (i.estado === 'entregada' || ahora - i.ms > 5 * 60000)).flatMap(i => Array(Math.min(i.cant || 1, 4)).fill(comidaDe(i))); };
+const datos3d = s => ({ mesas: mesas.map(m => ({ n: m.n, estado: vistaMesa(s, m.n).estado, comida: comidaMesa(s, m.n) })), est: Object.fromEntries(EST.map(([id]) => [id, est(s, id)])), cajaAlerta: anulacionesPendientes(s).length > 0,
   gente: Object.fromEntries([...cocina.map((p, i) => ['k' + i, { ...p, rol: 'cocina' }]), ...Object.entries(gente).map(([k, p]) => [k, { ...p, lleva: !!lleva[k], asiente: !!globo[k] && p.rol === 'caja' }])]), servido });
 function vista() {
   T ||= P.T; const s = T.s; v3?.actualizar(datos3d(s));
