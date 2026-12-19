@@ -25,10 +25,10 @@ const medio = id => (ZONA[id][0] + ZONA[id][1]) / 2, estPos = Object.fromEntries
 const caja = { x: 712, y: H - 170 }, puerta = { x: 660, y: H + FONDO + 70 }, pasillo = 700;
 const M = n => mesas[n - 1];
 const G2 = (L.garzones || []).length > 1 ? 'g2' : 'g1';
-const INICIO = { g1: { x: 700, y: H - 350 }, ...(G2 === 'g2' ? { g2: { x: 700, y: 470 } } : {}), caja: { x: 860, y: H - 170 }, c1: { ...puerta }, c2: { ...puerta }, yo: { ...puerta } };
+const INICIO = { g1: { x: 700, y: H - 350 }, ...(G2 === 'g2' ? { g2: { x: 700, y: 470 } } : {}), caja: { x: 860, y: H - 170 }, c1: { ...puerta }, c2: { ...puerta }, yo: { x: 860, y: H + FONDO + 55 } };
 // Quién es quién (personajes de Kenney Mini Characters): garzones de traje, cocineros de blanco, una familia y un abuelito con bastón
 const nombreGarzon = i => L.garzones?.[i] || 'Garzón ' + (i + 1);
-const gente = { g1: { rol: 'garzon', nombre: nombreGarzon(0), chapa: '1', modelo: 'male-d' }, ...(G2 === 'g2' ? { g2: { rol: 'garzon', nombre: nombreGarzon(1), chapa: '2', modelo: 'female-d' } } : {}), caja: { rol: 'caja', nombre: 'Mostrador', modelo: 'female-a' }, c1: { rol: 'cliente', nombre: 'Clientes', modelo: ['female-f', 'female-b', 'male-f'], nino: [2] }, c2: { rol: 'cliente', nombre: 'Cliente', modelo: 'male-b', baston: true }, yo: { rol: 'cliente', nombre: 'Usted', chapa: 'Usted', modelo: 'male-a' } };
+const gente = { g1: { rol: 'garzon', nombre: nombreGarzon(0), chapa: '1', modelo: 'male-d' }, ...(G2 === 'g2' ? { g2: { rol: 'garzon', nombre: nombreGarzon(1), chapa: '2', modelo: 'female-d' } } : {}), caja: { rol: 'caja', nombre: 'Mostrador', modelo: 'female-a' }, c1: { rol: 'cliente', nombre: 'Clientes', modelo: ['female-f', 'female-b', 'male-f'], nino: [2] }, c2: { rol: 'cliente', nombre: 'Cliente', modelo: 'male-b', baston: true }, yo: { rol: 'cliente', nombre: 'Usted', chapa: 'Usted', modelo: 'male-a', siempre: true } };
 for (const k in INICIO) Object.assign(gente[k], INICIO[k]);
 const COCINEROS = ['male-e', 'female-e', 'female-c', 'male-a'], cocina = L.estaciones.map((e, i) => ({ x: 870, y: medio(e.id), modelo: COCINEROS[i % COCINEROS.length], est: e.id }));
 // ---------- La cámara: se gira arrastrando, se acerca pellizcando el trackpad y se mueve con dos dedos ----------
@@ -37,7 +37,22 @@ const enPlano = e => e.target.closest?.('.sim-plano') && !e.target.closest('butt
 addEventListener('wheel', e => { if (!v3 || !enPlano(e)) return; e.preventDefault(); if (e.ctrlKey) v3.camara.zoom(Math.exp(-e.deltaY * 0.012)); else v3.camara.mover(e.deltaX, e.deltaY); }, { passive: false });
 let gesto = 1; addEventListener('gesturestart', e => { if (enPlano(e)) { e.preventDefault(); gesto = 1; } }); addEventListener('gesturechange', e => { if (v3 && enPlano(e)) { e.preventDefault(); v3.camara.zoom(e.scale / gesto); gesto = e.scale; } });
 let arrastre = null;
-addEventListener('pointerdown', e => { if (enPlano(e)) { arrastre = { x: e.clientX, y: e.clientY }; document.documentElement.classList.add('girando'); } });
+// Arrastrar su personaje («Usted») a una mesa: esa mesa pasa a ser la del QR
+let arrastroYo = false;
+const mesaCerca = (x, y) => mesas.reduce((m, t) => { const d = Math.hypot(t.x - x, t.y - y); return d < 80 && vistaMesa(T.s, t.n).estado === 'libre' && (!m || d < m.d) ? { n: t.n, d } : m; }, null);
+addEventListener('pointerdown', e => {
+  if (!enPlano(e)) return;
+  if (v3?.tocar('yo', e.clientX, e.clientY) && !enVivo) { arrastroYo = true; e.target.setPointerCapture?.(e.pointerId); document.documentElement.classList.add('girando'); v3.arrastrar('yo', { x: gente.yo.x, y: gente.yo.y }); return; }
+  arrastre = { x: e.clientX, y: e.clientY }; document.documentElement.classList.add('girando');
+});
+addEventListener('pointermove', e => { if (!arrastroYo) return; const p = v3.alPiso(e.clientX, e.clientY); if (p) { p.x = Math.max(20, Math.min(W - 20, p.x)); p.y = Math.max(20, Math.min(H + FONDO + 120, p.y)); v3.arrastrar('yo', p); gente.yo.x = p.x; gente.yo.y = p.y; } });
+addEventListener('pointerup', e => {
+  if (!arrastroYo) return; arrastroYo = false; document.documentElement.classList.remove('girando'); v3.arrastrar('yo', null);
+  const m = mesaCerca(gente.yo.x, gente.yo.y); gente.yo.ms = 0;
+  if (m) { VIVO = m.n; const s = silla(m.n); gente.yo.x = s.x; gente.yo.y = s.y; narrar(`Usted se sentó en la mesa ${m.n}`, `Escanee el código «Mesa ${m.n}» con su celular. Pida algo y mire cómo reacciona el local.`); sonar.toque?.(); }
+  else { Object.assign(gente.yo, INICIO.yo); }
+  repintar();
+});
 addEventListener('pointermove', e => { if (!arrastre || !v3) return; v3.camara.girar(e.clientX - arrastre.x, e.clientY - arrastre.y); arrastre = { x: e.clientX, y: e.clientY }; });
 addEventListener('pointerup', () => { arrastre = null; document.documentElement.classList.remove('girando'); });
 const servido = {}; // lo que ya está en cada mesa: jugo, pizza, sándwich
@@ -153,10 +168,10 @@ async function guion() {
 }
 
 // ---------- En vivo: usted escanea el QR de una mesa, pide desde su celular y el local entero reacciona ----------
-const VIVO = CFG.vivo || mesas.at(-4)?.n || 1, GV = G2, sala = q.get('sala');
+let VIVO = CFG.vivo || mesas.at(-4)?.n || 1; const GV = G2, sala = q.get('sala');
 const base = L.publicada && !/^(localhost|127\.)/.test(location.hostname) ? L.publicada : new URL('.', location.href).href;
 const urlDe = pag => new URL(pag + (pag.includes('?') ? '&' : '?') + 'sala=' + encodeURIComponent(sala), base).href;
-const URL_MESA = urlDe('mesa.html?mesa=' + VIVO), URL_GARZON = urlDe('garzon.html');
+const urlMesa = () => urlDe('mesa.html?mesa=' + VIVO), URL_GARZON = urlDe('garzon.html');
 let qrGrande = '', atendidos = new Set();
 const silla = n => ({ x: M(n).x - 16, y: M(n).y + 36 }), alLado = n => ({ x: M(n).x + 56, y: M(n).y });
 async function vivo(f) { enVivo++; try { await f(); } finally { enVivo--; repintar(); } }
@@ -188,7 +203,7 @@ const avisoVivo = o => vivo(async () => { atiende[VIVO] = GV;
   await ir(GV, { ...caja }); dice('caja', `Cobrado: ${clp(totales(T.s, c).falta)} en ${medio}`, 3000);
   T.emitir('pagar', { cuenta: c.id, propina: 0, partes: 1, parte: c.pagadas + 1, pagos: [{ medio: a.medio && L.medios.some(m => m.id === a.medio) ? a.medio : 'efectivo', monto: totales(T.s, c).falta }] });
   T.emitir('avisoListo', { key: a.key, aviso: a.id }); sonar.pagado(); await espera(1500); delete servido[VIVO];
-  narrar('Pagado y registrado', 'La caja cuadra sola y el dueño lo ve en su celular. La mesa queda libre.'); await espera(2500); await ir('yo', { ...puerta });
+  narrar('Pagado y registrado', 'La caja cuadra sola y el dueño lo ve en su celular. La mesa queda libre.'); await espera(2500); await ir('yo', { ...INICIO.yo });
 });
 // ---------- Todo conectado: cada hecho del motor viaja como luz por la red del local (ver sim3d.js, flujo) ----------
 const atiende = {}; // qué garzón lleva cada mesa
@@ -215,10 +230,10 @@ function enVivoVer(s, qq) {
     if (o.k === 'aviso' && o.mesa === VIVO) { atendidos.add(o.id); avisoVivo(o); }
   }
   // Abrió la mesa en su celular: entra al local y se sienta
-  if (T.pantallas?.().includes('mesa') && gente.yo.y > H + FONDO && !enVivo) vivo(async () => { narrar(`Usted llegó a la mesa ${VIVO}`, 'En su celular ya ve la carta de esta mesa. Pida lo que quiera.'); await sentarme(); });
+  if (T.pantallas?.().includes('mesa') && gente.yo.y > H + FONDO && !enVivo && !arrastroYo) vivo(async () => { narrar(`Usted llegó a la mesa ${VIVO}`, 'En su celular ya ve la carta de esta mesa. Pida lo que quiera.'); await sentarme(); });
 }
-const tarjetaVivo = () => `<section class="sim-vivo" data-k="vivo"><h3>Pruébelo usted</h3><p>Escanee el código con la cámara: se abre la mesa ${VIVO} en su celular. Pida algo y mire cómo reacciona el local.</p>
-  <div class="sim-vivo__qrs"><button type="button" class="sim-qr ${qrGrande === 'mesa' ? 'es-grande' : ''}" data-a="qrMesa" aria-label="Agrandar el código de la mesa ${VIVO}">${svgQR(URL_MESA)}<span>Mesa ${VIVO}</span></button>
+const tarjetaVivo = () => `<section class="sim-vivo" data-k="vivo"><h3>Pruébelo usted</h3><p>Arrastre a «Usted» (afuera, junto a la entrada) hasta una mesa. Después escanee el código: se abre esa mesa en su celular. Pida algo y mire cómo reacciona el local.</p>
+  <div class="sim-vivo__qrs"><button type="button" class="sim-qr ${qrGrande === 'mesa' ? 'es-grande' : ''}" data-a="qrMesa" aria-label="Agrandar el código de la mesa ${VIVO}">${svgQR(urlMesa())}<span>Mesa ${VIVO}</span></button>
   <button type="button" class="sim-qr ${qrGrande === 'garzon' ? 'es-grande' : ''}" data-a="qrGarzon" aria-label="Agrandar el código de la app del garzón">${svgQR(URL_GARZON)}<span>App del garzón</span></button></div></section>`;
 
 // ---------- El dibujo ----------

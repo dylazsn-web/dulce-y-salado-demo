@@ -170,7 +170,7 @@ export async function montar(host, P) {
     // Todos miden 0,7 en el archivo; sin frustumCulled = false, Three los esconde antes de animarlos.
     const g = PERS[modelo], o = THREE.clonarEsqueleto(g.scene); o.scale.setScalar((nino ? 0.85 : 1.15) / 0.7); o.traverse(m => { if (m.isMesh) m.frustumCulled = false; }); scene.add(o);
     const mixer = new THREE.AnimationMixer(o), clip = n => g.animations.find(a => a.name === n), acc = {};
-    for (const n of ['idle', 'walk', 'sit', 'interact-right', 'emote-yes']) if (clip(n)) acc[n] = mixer.clipAction(clip(n)); acc.sostener = mixer.clipAction(clip('holding-both'));
+    for (const n of ['idle', 'walk', 'sit', 'interact-right', 'emote-yes']) if (clip(n)) acc[n] = mixer.clipAction(clip(n)); acc.sostener = mixer.clipAction(clip('holding-both')); if (clip('fall')) acc.caer = mixer.clipAction(clip('fall'));
     acc.piernas = mixer.clipAction(soloBrazos(clip('walk'), false)); acc.llevar = mixer.clipAction(soloBrazos(clip('holding-both'), true));
     const torso = o.getObjectByName('torso'), bandeja = new THREE.Group(); // la bandeja con el plato, entre las manos
     const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.012, 24), mat(0xd9d9db, { metalness: 0.5, roughness: 0.3 })), b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 20), mat(0xe2a04a)); b2.position.y = 0.014; bandeja.add(b1, b2); bandeja.position.set(0, 0.1, 0.16); bandeja.visible = false; torso.add(bandeja);
@@ -237,14 +237,8 @@ export async function montar(host, P) {
     if (q.gente) { const g = GENTE[q.gente]; return g ? new THREE.Vector3(X(g.x), 1.45, Z(g.y)) : nucleo.position.clone(); }
     return nucleo.position.clone();
   };
-  // La red de fondo: arcos tenues del sistema a cada estación, a la caja y al dueño
+  // Los hechos viajan por arcos (sin dibujar la red, para que la escena se vea limpia)
   const arco = (a, b) => { const m = a.clone().lerp(b, 0.5); m.y += 1.6 + a.distanceTo(b) * 0.12; return new THREE.QuadraticBezierCurve3(a, m, b); };
-  const redMat = new THREE.MeshBasicMaterial({ color: 0x2a86e0, transparent: true, opacity: 0.55, depthWrite: false });
-  const destinosRed = [...Object.keys(P.ZONA).filter(k => k !== 'caja').map(est => ({ est })), { caja: 1 }, { dueno: 1 }];
-  for (const q of destinosRed) scene.add(new THREE.Mesh(new THREE.TubeGeometry(arco(donde({ servidor: 1 }), donde(q)), 48, 0.04, 6, false), redMat));
-  // y hacia cada mesa, muy tenue (las mesas piden por QR)
-  const redMesa = new THREE.MeshBasicMaterial({ color: 0x2a86e0, transparent: true, opacity: 0.16, depthWrite: false });
-  for (const m of P.mesas) scene.add(new THREE.Mesh(new THREE.TubeGeometry(arco(donde({ servidor: 1 }), donde({ mesa: m.n })), 32, 0.018, 4, false), redMesa));
   const BOLA = new THREE.SphereGeometry(0.16, 16, 12), VIAJES = [], COLOR_F = { pedido: 0xf2ae30, listo: 0x34d26a, aviso: 0xff5a4f, pago: 0x5aa9ff };
   // Un hecho que viaja: ruta = [desde, ..., hasta]; cada tramo dura ~0,8 s y el que sigue parte al llegar
   function flujo(ruta, tipo = 'pedido') {
@@ -283,7 +277,7 @@ export async function montar(host, P) {
     for (const [id, e] of Object.entries(ESTS)) { const v = d.est[id] || {}; e.quiere = id === 'caja' ? (d.cajaAlerta ? 0xf2b7b1 : null) : v.listas ? 0xbfe8cb : null; e.cola = Math.min(v.espera || 0, 3); }
     const t = performance.now();
     for (const [k, p] of Object.entries(d.gente)) {
-      const g = GENTE[k] || persona(k, p); g.rol = p.rol; g.lleva = !!p.lleva; g.trabaja = p.est ? (d.est[p.est]?.espera || 0) > 0 : false; g.asiente = !!p.asiente;
+      const g = GENTE[k] || persona(k, p); g.rol = p.rol; g.siempre = !!p.siempre; if (g.arrastrado) continue; g.lleva = !!p.lleva; g.trabaja = p.est ? (d.est[p.est]?.espera || 0) > 0 : false; g.asiente = !!p.asiente;
       if (p.ms === 0 && (g.a.x !== p.x || g.a.y !== p.y)) { g.x = p.x; g.y = p.y; g.a = { x: p.x, y: p.y }; g.dur = 0; }
       else if (g.a.x !== p.x || g.a.y !== p.y) { g.de = { x: g.x, y: g.y }; g.a = { x: p.x, y: p.y }; g.t0 = t; g.dur = p.ms || 600; }
     }
@@ -307,10 +301,11 @@ export async function montar(host, P) {
       let anda = false, dx = 0, dy = 0;
       if (g.dur && g.de) { const k = Math.min(1, (t - g.t0) / g.dur); const nx = g.de.x + (g.a.x - g.de.x) * k, ny = g.de.y + (g.a.y - g.de.y) * k; dx = g.a.x - g.de.x; dy = g.a.y - g.de.y; g.x = nx; g.y = ny; anda = k < 1; if (!anda) g.dur = 0; }
       const h = g.huella ||= []; const ult = h[0]; if (!ult || Math.hypot(ult.x - X(g.x), ult.z - Z(g.y)) > 0.05) { h.unshift({ x: X(g.x), z: Z(g.y) }); h.length = Math.min(h.length, 200); }
-      const fuera = g.y > H + F + 40, silla = !anda && g.rol === 'cliente' ? sillaCerca(g.x, g.y) : null;
+      const fuera = g.y > H + F + 40 && !g.siempre, silla = !anda && g.rol === 'cliente' ? sillaCerca(g.x, g.y) : null;
       g.cuerpos.forEach((c, i) => {
         c.o.visible = c.so.visible = !fuera;
-        if (silla) { const s = silla[i % 4]; c.o.position.set(X(s.x), 0.3, Z(s.y)); c.quiere = s.giro; animar(c, 'sit'); }
+        if (g.arrastrado) { c.o.position.set(X(g.x), 0.55 + Math.sin(t / 160) * 0.05, Z(g.y)); c.quiere = c.giro + 0.02; animar(c, c.acc.caer ? 'caer' : 'idle'); }
+        else if (silla) { const s = silla[i % 4]; c.o.position.set(X(s.x), 0.3, Z(s.y)); c.quiere = s.giro; animar(c, 'sit'); }
         else {
           // en grupo caminan en fila: cada uno pisa por donde pasó el de adelante
           const q = i ? atras(g, i * 0.95) : { x: X(g.x), z: Z(g.y) }; c.o.position.set(q.x, 0, q.z);
@@ -331,6 +326,11 @@ export async function montar(host, P) {
   // Para los carteles y globos en HTML: dónde cae en pantalla un punto del dibujo (x, y en px; alto en unidades).
   const v = new THREE.Vector3();
   function aPantalla(x, y, alto) { v.set(X(x), alto, Z(y)).project(camera); return { x: (v.x + 1) / 2 * host.clientWidth, y: (1 - v.y) / 2 * host.clientHeight, ve: v.z < 1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2 }; }
-  function cabeza(k) { const g = GENTE[k]; if (!g) return null; const p = aPantalla(g.x, g.y, 1.4); p.ve = p.ve && g.y <= H + F + 40; return p; }
-  return { actualizar, camara, aPantalla, cabeza, flujo, escena: scene };
+  function cabeza(k) { const g = GENTE[k]; if (!g) return null; const p = aPantalla(g.x, g.y, 1.4); p.ve = p.ve && (g.y <= H + F + 40 || g.siempre); return p; }
+  // Tocar y arrastrar a una persona con el mouse o el dedo
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), piso0 = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), cruce = new THREE.Vector3();
+  function alPiso(cx, cy) { const r = host.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(piso0, cruce) ? { x: cruce.x / S + W / 2, y: cruce.z / S + H / 2 } : null; }
+  function tocar(k, cx, cy) { const g = GENTE[k]; if (!g) return false; const r = host.getBoundingClientRect(), pie = aPantalla(g.x, g.y, 0), cab = aPantalla(g.x, g.y, 1.3), cx0 = (pie.x + cab.x) / 2, cy0 = (pie.y + cab.y) / 2, radio = Math.max(34, Math.hypot(pie.x - cab.x, pie.y - cab.y) * 0.8); return Math.hypot(cx - r.left - cx0, cy - r.top - cy0) < radio; }
+  function arrastrar(k, pos) { const g = GENTE[k]; if (!g) return; g.arrastrado = !!pos; if (pos) { g.x = pos.x; g.y = pos.y; g.a = { x: pos.x, y: pos.y }; g.dur = 0; g.de = null; } }
+  return { actualizar, camara, aPantalla, cabeza, flujo, tocar, alPiso, arrastrar, escena: scene };
 }
